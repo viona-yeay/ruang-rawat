@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Velora Hospital OS — Hospital Overview</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+</head>
+<body class="m-0 p-0 bg-[#f3f6f7] font-['Outfit',sans-serif] text-[#17252c] antialiased selection:bg-[#17878f]/20">
+  <div data-ui="dashboard-shell" class="min-h-screen w-full bg-[radial-gradient(ellipse_62%_34%_at_32%_18%,rgba(148,190,188,0.34),transparent_70%),radial-gradient(ellipse_48%_30%_at_82%_14%,rgba(44,78,94,0.42),transparent_72%),linear-gradient(180deg,#1d4955_0%,#2b5c67_17%,#79a3a1_35%,#c4d8d6_47%,#edf2f3_56%,#f3f6f7_100%)]">
+    <div class="mx-auto w-full max-w-[1400px] px-5 pt-5 pb-8 sm:px-8">
+
+      <!-- Top Navigation Bar -->
+      <header data-ui="top-nav" class="flex flex-wrap items-center justify-between gap-4">
+        <!-- Brand -->
+        <a href="#overview" class="flex items-center gap-3 focus:outline-none">
+          <span class="flex h-10 w-10 items-center justify-center rounded-full bg-white shadow-[0_2px_10px_rgba(12,35,42,0.16)]">
+            <svg viewBox="0 0 24 24" class="h-5 w-5 text-[#22525e]" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9.5 4.5h5a1 1 0 0 1 1 1v4h4a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-4v4a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1v-4h-4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h4v-4a1 1 0 0 1 1-1Z" />
+            </svg>
+          </span>
+          <span class="flex flex-col">
+            <span class="text-[19px] font-medium leading-none tracking-[-0.01em] text-white">Velora</span>
+            <span class="mt-1 text-[9px] font-medium uppercase leading-none tracking-[0.15em] text-white/65">Hospital OS</span>
+          </span>
+        </a>
+
+        <!-- Center Navigation Pill -->
+        <nav aria-label="Primary" class="order-3 flex w-full items-center justify-center overflow-x-auto rounded-full border border-white/[0.15] bg-white/[0.11] p-1.5 backdrop-blur-md lg:order-2 lg:w-auto">
+          <a href="#overview" aria-current="page" class="flex shrink-0 items-center gap-1.5 rounded-full bg-white px-4 py-1.5 text-[12.5px] font-medium text-[#1b3942] shadow-[0_2px_8px_rgba(10,32,38,0.12)]">
+            <svg viewBox="0 0 20 20" class="h-3.5 w-3.5 text-[#1b5a64]" fill="currentColor" aria-hidden="true">
+              <path d="M10.707 2.293a1 1 0 0 0-1.414 0l-7 7A1 1 0 0 0 3 11h1v6a1 1 0 0 0 1 1h4v-4h2v4h4a1 1 0 0 0 1-1v-6h1a1 1 0 0 0 .707-1.707l-7-7Z" />
+            </svg>
+            <span>Overview</span>
+          </a>
+          <a href="#patients" class="shrink-0 rounded-full px-4 py-1.5 text-[12.5px] font-normal text-white/80 transition-colors hover:text-white">Patients</a>
+          <a href="#schedule" class="shrink-0 rounded-full px-4 py-1.5 text-[12.5px] font-normal text-white/80 transition-colors hover:text-white">Schedule</a>
+          <a href="#facilities" class="shrink-0 rounded-full px-4 py-1.5 text-[12.5px] font-normal text-white/80 transition-colors hover:text-white">Facilities</a>
+          <a href="#staff" class="shrink-0 rounded-full px-4 py-1.5 text-[12.5px] font-normal text-white/80 transition-colors hover:text-white">Staff</a>
+        </nav>
+
+        <!-- Right Search & Profile -->
+        <div class="order-2 flex items-center gap-2.5 lg:order-3">
+          <label class="hidden items-center gap-2 rounded-full border border-white/[0.15] bg-white/[0.11] px-3.5 py-2 backdrop-blur-md sm:flex sm:w-[235px]">
+            <svg viewBox="0 0 20 20" class="h-3.5 w-3.5 shrink-0 text-white/70" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="9" cy="9" r="6" />
+              <path d="m14 14 3.5 3.5" />
+            </svg>
+            <input type="search" placeholder="Search patients, staff, rooms..." class="w-full bg-transparent text-[12px] font-normal text-white placeholder:text-white/65 focus:outline-none" />
+          </label>
+
+          <button type="button" aria-label="Notifications" class="relative flex h-9 w-9 items-center justify-center rounded-full border border-white/[0.15] bg-white/[0.11] text-white/85 backdrop-blur-md transition-colors hover:bg-white/[0.18]">
+            <svg viewBox="0 0 20 20" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M15 8a5 5 0 0 0-10 0c0 4.5-2 6-2 6h14s-2-1.5-2-6Z" />
+              <path d="M8.5 16.5a1.6 1.6 0 0 0 3 0" />
+            </svg>
+            <span class="absolute top-2 right-2.5 h-1.5 w-1.5 rounded-full bg-[#f87171]"></span>
+          </button>
+
+          <!-- User Avatar Placeholder -->
+          <div aria-label="Dr. Foysal profile avatar (placeholder)" class="h-9 w-9 overflow-hidden rounded-full border-[1.5px] border-white/70 bg-[#dce6ea] shadow-sm">
+            <svg viewBox="0 0 40 40" class="h-full w-full" aria-hidden="true">
+              <rect width="40" height="40" fill="#d9e4e8" />
+              <circle cx="20" cy="14.5" r="6.5" fill="#7c5646" />
+              <path d="M14.2 12.2c1-3.5 10.6-4.2 11.8 0-.8-2.2-3.2-3.4-6-3.4-2.8 0-4.9 1.2-5.8 3.4Z" fill="#231f20" />
+              <path d="M8 40c1-8.5 6-12.5 12-12.5S31 31.5 32 40H8Z" fill="#f8fafc" />
+              <path d="M16.5 27.6 20 34l3.5-6.4" fill="none" stroke="#2c5360" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </div>
+        </div>
+      </header>
+
+      <main class="mt-6">
+        <!-- Hero Header Row -->
+        <section data-ui="hero-header" class="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+          <div>
+            <div class="inline-flex items-center gap-2 rounded-full border border-white/[0.15] bg-white/[0.12] px-3 py-1 text-[11px] font-normal text-white/85 backdrop-blur-sm">
+              <span class="h-1.5 w-1.5 rounded-full bg-[#4ade80]"></span>
+              <span>Live · Sun, 29 Nov 2026 · 10:34 AM</span>
+            </div>
+            <h1 class="mt-2.5 text-[34px] font-light leading-[1.1] tracking-[-0.02em] text-white sm:text-[38px]">Hospital Overview</h1>
+            <p class="mt-1.5 text-[13px] font-normal text-white/75">Good morning, Dr. Foysal — here's how every ward is doing right now.</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button type="button" class="inline-flex h-10 items-center gap-2 rounded-full border border-white/[0.22] bg-white/[0.14] px-4 text-[12.5px] font-medium text-white backdrop-blur-md transition-colors hover:bg-white/[0.22]">
+              <svg viewBox="0 0 20 20" class="h-3.5 w-3.5 text-white/90" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9.13 3.5a1 1 0 0 1 1.74 0l6.6 11.5a1 1 0 0 1-.87 1.5H3.4a1 1 0 0 1-.87-1.5l6.6-11.5Z" />
+                <path d="M10 8v3.2" />
+                <circle cx="10" cy="13.7" r="0.6" fill="currentColor" stroke="none" />
+              </svg>
+              <span>Create Alert</span>
+            </button>
+
+            <button type="button" class="inline-flex h-10 items-center gap-3 rounded-full bg-white pl-4 pr-1.5 text-[12.5px] font-medium text-[#1b3a44] shadow-[0_4px_14px_rgba(12,35,42,0.12)] transition-colors hover:bg-white/95">
+              <span>Admit Patient</span>
+              <span class="flex h-7 w-7 items-center justify-center rounded-full bg-[#176c74] text-white">
+                <svg viewBox="0 0 16 16" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                  <path d="M8 3.5v9M3.5 8h9" />
+                </svg>
+              </span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Row 1: 4 Glass KPI Summary Cards -->
+        <section data-ui="kpi-strip" aria-label="Key hospital metrics" class="mt-5 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+          <!-- KPI 1: Total Patients -->
+          <article class="flex items-stretch justify-between rounded-[18px] border border-white/[0.22] bg-white/[0.16] px-4 py-3.5 backdrop-blur-md">
+            <div class="flex items-start gap-3">
+              <div class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] border border-white/[0.16] bg-white/[0.14] text-white/90">
+                <svg viewBox="0 0 20 20" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="8" cy="6.5" r="2.7" />
+                  <path d="M3 15.5c.6-2.5 2.5-3.8 5-3.8s4.4 1.3 5 3.8" />
+                  <circle cx="14.2" cy="7.5" r="2" />
+                  <path d="M14.5 11.8c1.5.3 2.6 1.2 3 3" />
+                </svg>
+              </div>
+              <div class="flex flex-col justify-between">
+                <span class="text-[11px] font-normal text-white/80">Total Patients</span>
+                <div class="mt-2 flex items-baseline gap-1.5">
+                  <span class="text-[26px] font-light leading-none tracking-[-0.02em] text-white tabular-nums">2,480</span>
+                  <span class="text-[11px] font-normal text-white/65">today</span>
+                </div>
+              </div>
+            </div>
+            <div class="flex flex-col items-end justify-between gap-2">
+              <span class="inline-flex items-center gap-1 rounded-full border border-[#86efac]/25 bg-[#4ade80]/[0.18] px-2 py-0.5 text-[10px] font-medium text-[#dcfce7]">
+                <span aria-hidden="true">↗</span>
+                <span>+8.2%</span>
+              </span>
+              <div class="flex h-6 items-end gap-[3px]" aria-hidden="true">
+                <span class="h-[28%] w-[2.5px] rounded-full bg-white/35"></span>
+                <span class="h-[42%] w-[2.5px] rounded-full bg-white/40"></span>
+                <span class="h-[34%] w-[2.5px] rounded-full bg-white/40"></span>
+                <span class="h-[52%] w-[2.5px] rounded-full bg-white/45"></span>
+                <span class="h-[46%] w-[2.5px] rounded-full bg-white/45"></span>
+                <span class="h-[62%] w-[2.5px] rounded-full bg-white/55"></span>
+                <span class="h-[58%] w-[2.5px] rounded-full bg-white/55"></span>
+                <span class="h-[74%] w-[2.5px] rounded-full bg-white/65"></span>
+                <span class="h-[68%] w-[2.5px] rounded-full bg-white/70"></span>
+                <span class="h-[88%] w-[2.5px] rounded-full bg-white/85"></span>
+                <span class="h-[100%] w-[2.5px] rounded-full bg-white"></span>
+              </div>
+            </div>
+          </article>
+
+          <!-- KPI 2: Bed Occupancy -->
+          <article class="flex items-stretch justify-between rounded-[18px] border border-white/[0.22] bg-white/[0.16] px-4 py-3.5 backdrop-blur-md">
+            <div class="flex items-start gap-3">
+              <div class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] border border-white/[0.16] bg-white/[0.14] text-white/90">
+                <svg viewBox="0 0 20 20" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 15V7.5M17 15v-4.5a2 2 0 0 0-2-2H8.5V12H3" />
+                  <path d="M3 12h14" />
+                  <circle cx="5.8" cy="9.2" r="1.3" />
+                </svg>
+              </div>
+              <div class="flex flex-col justify-between">
+                <span class="text-[11px] font-normal text-white/80">Bed Occupancy</span>
+                <div class="mt-2 flex items-baseline gap-1.5">
+                  <span class="text-[26px] font-light leading-none tracking-[-0.02em] text-white tabular-nums">80%</span>
+                  <span class="text-[11px] font-normal text-white/65">of 1,556</span>
+                </div>
+              </div>
+            </div>
+            <div class="flex flex-col items-end justify-between gap-2">
+              <span class="inline-flex items-center gap-1 rounded-full border border-[#86efac]/25 bg-[#4ade80]/[0.18] px-2 py-0.5 text-[10px] font-medium text-[#dcfce7]">
+                <span aria-hidden="true">↗</span>
+                <span>312 left</span>
+              </span>
+              <div class="flex h-6 items-end gap-[3px]" aria-hidden="true">
+                <span class="h-[58%] w-[2.5px] rounded-full bg-white/40"></span>
+                <span class="h-[64%] w-[2.5px] rounded-full bg-white/45"></span>
+                <span class="h-[60%] w-[2.5px] rounded-full bg-white/45"></span>
+                <span class="h-[72%] w-[2.5px] rounded-full bg-white/50"></span>
+                <span class="h-[68%] w-[2.5px] rounded-full bg-white/55"></span>
+                <span class="h-[78%] w-[2.5px] rounded-full bg-white/60"></span>
+                <span class="h-[74%] w-[2.5px] rounded-full bg-white/65"></span>
+                <span class="h-[82%] w-[2.5px] rounded-full bg-white/75"></span>
+                <span class="h-[80%] w-[2.5px] rounded-full bg-white/80"></span>
+                <span class="h-[88%] w-[2.5px] rounded-full bg-white/90"></span>
+                <span class="h-[85%] w-[2.5px] rounded-full bg-white"></span>
+              </div>
+            </div>
+          </article>
+
+          <!-- KPI 3: Active Inpatients -->
+          <article class="flex items-stretch justify-between rounded-[18px] border border-white/[0.22] bg-white/[0.16] px-4 py-3.5 backdrop-blur-md">
+            <div class="flex items-start gap-3">
+              <div class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] border border-white/[0.16] bg-white/[0.14] text-white/90">
+                <svg viewBox="0 0 20 20" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M10 16.5s-6-3.7-6-8.2A3.6 3.6 0 0 1 10 5.6a3.6 3.6 0 0 1 6 2.7c0 4.5-6 8.2-6 8.2Z" />
+                </svg>
+              </div>
+              <div class="flex flex-col justify-between">
+                <span class="text-[11px] font-normal text-white/80">Active Inpatients</span>
+                <div class="mt-2 flex items-baseline gap-1.5">
+                  <span class="text-[26px] font-light leading-none tracking-[-0.02em] text-white tabular-nums">1,200</span>
+                  <span class="text-[11px] font-normal text-white/65">admitted</span>
+                </div>
+              </div>
+            </div>
+            <div class="flex flex-col items-end justify-between gap-2">
+              <span class="inline-flex items-center gap-1 rounded-full border border-[#86efac]/25 bg-[#4ade80]/[0.18] px-2 py-0.5 text-[10px] font-medium text-[#dcfce7]">
+                <span aria-hidden="true">↗</span>
+                <span>+7 net</span>
+              </span>
+              <div class="flex h-6 items-end gap-[3px]" aria-hidden="true">
+                <span class="h-[36%] w-[2.5px] rounded-full bg-white/35"></span>
+                <span class="h-[46%] w-[2.5px] rounded-full bg-white/40"></span>
+                <span class="h-[42%] w-[2.5px] rounded-full bg-white/45"></span>
+                <span class="h-[58%] w-[2.5px] rounded-full bg-white/50"></span>
+                <span class="h-[54%] w-[2.5px] rounded-full bg-white/55"></span>
+                <span class="h-[68%] w-[2.5px] rounded-full bg-white/60"></span>
+                <span class="h-[64%] w-[2.5px] rounded-full bg-white/65"></span>
+                <span class="h-[78%] w-[2.5px] rounded-full bg-white/75"></span>
+                <span class="h-[74%] w-[2.5px] rounded-full bg-white/80"></span>
+                <span class="h-[88%] w-[2.5px] rounded-full bg-white/90"></span>
+                <span class="h-[94%] w-[2.5px] rounded-full bg-white"></span>
+              </div>
+            </div>
+          </article>
+
+          <!-- KPI 4: Critical Alerts -->
+          <article class="flex items-stretch justify-between rounded-[18px] border border-white/[0.22] bg-white/[0.16] px-4 py-3.5 backdrop-blur-md">
+            <div class="flex items-start gap-3">
+              <div class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] border border-white/[0.16] bg-white/[0.14] text-white/90">
+                <svg viewBox="0 0 20 20" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M10 3.2 4.5 5.6v4.6c0 3.4 2.3 5.8 5.5 6.8 3.2-1 5.5-3.4 5.5-6.8V5.6L10 3.2Z" />
+                  <path d="M10 7.4v3" />
+                  <circle cx="10" cy="12.7" r="0.6" fill="currentColor" stroke="none" />
+                </svg>
+              </div>
+              <div class="flex flex-col justify-between">
+                <span class="text-[11px] font-normal text-white/80">Critical Alerts</span>
+                <div class="mt-2 flex items-baseline gap-1.5">
+                  <span class="text-[26px] font-light leading-none tracking-[-0.02em] text-white tabular-nums">06</span>
+                  <span class="text-[11px] font-normal text-white/65">open</span>
+                </div>
+              </div>
+            </div>
+            <div class="flex flex-col items-end justify-between gap-2">
+              <span class="inline-flex items-center gap-1 rounded-full bg-[#d86161] px-2.5 py-0.5 text-[10px] font-medium text-white shadow-xs">
+                <svg viewBox="0 0 16 16" class="h-2.5 w-2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M7.15 2.7a1 1 0 0 1 1.7 0l5.1 8.8a1 1 0 0 1-.85 1.5H2.9a1 1 0 0 1-.85-1.5l5.1-8.8Z" />
+                  <path d="M8 6.4v2.4" />
+                  <circle cx="8" cy="10.8" r="0.55" fill="currentColor" stroke="none" />
+                </svg>
+                <span>2 urgent</span>
+              </span>
+              <div class="flex h-6 items-end gap-[3px]" aria-hidden="true">
+                <span class="h-[22%] w-[2.5px] rounded-full bg-white/35"></span>
+                <span class="h-[34%] w-[2.5px] rounded-full bg-white/40"></span>
+                <span class="h-[20%] w-[2.5px] rounded-full bg-white/35"></span>
+                <span class="h-[52%] w-[2.5px] rounded-full bg-white/55"></span>
+                <span class="h-[28%] w-[2.5px] rounded-full bg-white/40"></span>
+                <span class="h-[44%] w-[2.5px] rounded-full bg-white/50"></span>
+                <span class="h-[68%] w-[2.5px] rounded-full bg-white/75"></span>
+                <span class="h-[36%] w-[2.5px] rounded-full bg-white/45"></span>
+                <span class="h-[56%] w-[2.5px] rounded-full bg-white/65"></span>
+                <span class="h-[88%] w-[2.5px] rounded-full bg-white/95"></span>
+                <span class="h-[64%] w-[2.5px] rounded-full bg-white/75"></span>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <!-- Row 2: Main 3-Column Bento Grid (1.46fr / 1fr / 1fr) -->
+        <section data-ui="bento-row-main" class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[1.46fr_1fr_1fr]">
+
+          <!-- Card 2.1: Patient Admissions -->
+          <article data-ui="card-admissions" class="flex flex-col justify-between rounded-[22px] border border-white/85 bg-white/[0.95] p-5 shadow-[0_8px_24px_rgba(20,52,60,0.05)]">
+            <div>
+              <!-- Header -->
+              <div class="flex flex-wrap items-start justify-between gap-3">
+                <div class="flex items-center gap-3">
+                  <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] bg-[#eaf6f6] text-[#1a7e86]">
+                    <svg viewBox="0 0 20 20" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M2.5 10.5h3.2l2.1-5.2 3.1 9.4 2.2-4.2h4.4" />
+                    </svg>
+                  </span>
+                  <div>
+                    <h2 class="text-[15px] font-medium leading-tight text-[#1a2c33]">Patient Admissions</h2>
+                    <p class="mt-0.5 text-[11px] font-normal text-[#7e9096]">Inpatient · Emergency · Outpatient</p>
+                  </div>
+                </div>
+
+                <!-- Day / Week / Month Segmented Pill -->
+                <div role="tablist" aria-label="Admissions timeframe" class="inline-flex items-center rounded-full bg-[#f1f5f6] p-1">
+                  <button type="button" role="tab" aria-selected="true" class="rounded-full bg-[#183842] px-3.5 py-1 text-[11px] font-medium text-white shadow-xs">Day</button>
+                  <button type="button" role="tab" aria-selected="false" class="rounded-full px-3 py-1 text-[11px] font-normal text-[#6f8289] hover:text-[#183842]">Week</button>
+                  <button type="button" role="tab" aria-selected="false" class="rounded-full px-3 py-1 text-[11px] font-normal text-[#6f8289] hover:text-[#183842]">Month</button>
+                </div>
+              </div>
+
+              <!-- Metric + Legend -->
+              <div class="mt-4 flex flex-wrap items-baseline gap-2">
+                <span class="text-[32px] font-normal leading-none tracking-[-0.02em] text-[#17252c] tabular-nums">2,480</span>
+                <span class="text-[12px] font-normal text-[#7e9096]">patients today</span>
+                <span class="ml-1 inline-flex items-center gap-1 rounded-full bg-[#e4f6ee] px-2.5 py-0.5 text-[10.5px] font-medium text-[#1b8a5a]">
+                  <span aria-hidden="true">↗</span>
+                  <span>+8.2% vs yesterday</span>
+                </span>
+              </div>
+
+              <div class="mt-2.5 flex items-center gap-4 text-[11px] text-[#6d8087]">
+                <span class="inline-flex items-center gap-1.5">
+                  <span class="h-1.5 w-1.5 rounded-full bg-[#17848c]"></span>
+                  <span>Inpatient</span>
+                </span>
+                <span class="inline-flex items-center gap-1.5">
+                  <span class="h-1.5 w-1.5 rounded-full bg-[#a78bfa]"></span>
+                  <span>Emergency</span>
+                </span>
+                <span class="inline-flex items-center gap-1.5">
+                  <span class="h-1.5 w-1.5 rounded-full bg-[#e8b05c]"></span>
+                  <span>Outpatient</span>
+                </span>
+              </div>
+            </div>
+
+            <!-- Lollipop Chart -->
+            <div class="relative mt-5 pt-2">
+              <div class="flex items-stretch gap-3">
+                <!-- Y-Axis -->
+                <div class="flex h-[156px] w-7 shrink-0 flex-col justify-between pb-5 text-right text-[10px] text-[#9aaab0] tabular-nums">
+                  <span>400</span>
+                  <span>200</span>
+                  <span>0</span>
+                </div>
+
+                <!-- Plot Area -->
+                <div class="relative flex-1">
+                  <!-- Horizontal Gridlines -->
+                  <div class="pointer-events-none absolute inset-x-0 top-1.5 bottom-5 flex flex-col justify-between">
+                    <div class="border-t border-dashed border-[#ebf0f2]"></div>
+                    <div class="border-t border-dashed border-[#ebf0f2]"></div>
+                    <div class="border-t border-[#e9eef0]"></div>
+                  </div>
+
+                  <!-- Peak Tooltip anchored near 13:00 -->
+                  <div class="pointer-events-none absolute top-[-14px] left-[49%] z-10 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[#183842] px-3 py-1 text-[10.5px] shadow-[0_6px_16px_rgba(20,52,60,0.22)]">
+                    <span class="font-medium text-white">412 admitted</span>
+                    <span class="text-white/65">Peak</span>
+                  </div>
+
+                  <!-- 11 Hourly Lollipop Columns -->
+                  <div class="relative grid h-[156px] grid-cols-11 items-end gap-1">
+                    <!-- 08:00 -->
+                    <div class="flex h-full flex-col items-center justify-end">
+                      <div class="flex h-[136px] w-full flex-col items-center justify-end">
+                        <div class="flex h-[28%] flex-col items-center">
+                          <span class="h-2 w-2 shrink-0 rounded-full bg-[#e6ae57]"></span>
+                          <span class="w-[1.5px] flex-1 bg-gradient-to-b from-[#e6ae57]/75 to-[#e6ae57]/15"></span>
+                        </div>
+                      </div>
+                      <span class="mt-1.5 text-[9.5px] text-[#9aaab0] tabular-nums">08:00</span>
+                    </div>
+
+                    <!-- 09:00 -->
+                    <div class="flex h-full flex-col items-center justify-end">
+                      <div class="flex h-[136px] w-full flex-col items-center justify-end">
+                        <div class="flex h-[44%] flex-col items-center">
+                          <span class="h-2 w-2 shrink-0 rounded-full bg-[#a288e3]"></span>
+                          <span class="w-[1.5px] flex-1 bg-gradient-to-b from-[#a288e3]/75 to-[#a288e3]/15"></span>
+                        </div>
+                      </div>
+                      <span class="mt-1.5 text-[9.5px] text-[#9aaab0] tabular-nums">09:00</span>
+                    </div>
+
+                    <!-- 10:00 -->
+                    <div class="flex h-full flex-col items-center justify-end">
+                      <div class="flex h-[136px] w-full flex-col items-center justify-end">
+                        <div class="flex h-[58%] flex-col items-center">
+                          <span class="h-2 w-2 shrink-0 rounded-full bg-[#19858d]"></span>
+                          <span class="w-[1.5px] flex-1 bg-gradient-to-b from-[#19858d]/75 to-[#19858d]/15"></span>
+                        </div>
+                      </div>
+                      <span class="mt-1.5 text-[9.5px] text-[#9aaab0] tabular-nums">10:00</span>
+                    </div>
+
+                    <!-- 11:00 -->
+                    <div class="flex h-full flex-col items-center justify-end">
+                      <div class="flex h-[136px] w-full flex-col items-center justify-end">
+                        <div class="flex h-[71%] flex-col items-center">
+                          <span class="h-2 w-2 shrink-0 rounded-full bg-[#e6ae57]"></span>
+                          <span class="w-[1.5px] flex-1 bg-gradient-to-b from-[#e6ae57]/75 to-[#e6ae57]/15"></span>
+                        </div>
+                      </div>
+                      <span class="mt-1.5 text-[9.5px] text-[#9aaab0] tabular-nums">11:00</span>
+                    </div>
+
+                    <!-- 12:00 -->
+                    <div class="flex h-full flex-col items-center justify-end">
+                      <div class="flex h-[136px] w-full flex-col items-center justify-end">
+                        <div class="flex h-[79%] flex-col items-center">
+                          <span class="h-2 w-2 shrink-0 rounded-full bg-[#a288e3]"></span>
+                          <span class="w-[1.5px] flex-1 bg-gradient-to-b from-[#a288e3]/75 to-[#a288e3]/15"></span>
+                        </div>
+                      </div>
+                      <span class="mt-1.5 text-[9.5px] text-[#9aaab0] tabular-nums">12:00</span>
+                    </div>
+
+                    <!-- 13:00 Peak -->
+                    <div class="flex h-full flex-col items-center justify-end">
+                      <div class="flex h-[136px] w-full flex-col items-center justify-end">
+                        <div class="flex h-[98%] flex-col items-center">
+                          <span class="h-2.5 w-2.5 shrink-0 rounded-full bg-[#137f88] ring-4 ring-[#137f88]/20"></span>
+                          <span class="w-[2px] flex-1 bg-gradient-to-b from-[#137f88] to-[#137f88]/25"></span>
+                        </div>
+                      </div>
+                      <span class="mt-1.5 text-[9.5px] font-semibold text-[#18343d] tabular-nums">13:00</span>
+                    </div>
+
+                    <!-- 14:00 -->
+                    <div class="flex h-full flex-col items-center justify-end">
+                      <div class="flex h-[136px] w-full flex-col items-center justify-end">
+                        <div class="flex h-[84%] flex-col items-center">
+                          <span class="h-2 w-2 shrink-0 rounded-full bg-[#e6ae57]"></span>
+                          <span class="w-[1.5px] flex-1 bg-gradient-to-b from-[#e6ae57]/75 to-[#e6ae57]/15"></span>
+                        </div>
+                      </div>
+                      <span class="mt-1.5 text-[9.5px] text-[#9aaab0] tabular-nums">14:00</span>
+                    </div>
+
+                    <!-- 15:00 -->
+                    <div class="flex h-full flex-col items-center justify-end">
+                      <div class="flex h-[136px] w-full flex-col items-center justify-end">
+                        <div class="flex h-[73%] flex-col items-center">
+                          <span class="h-2 w-2 shrink-0 rounded-full bg-[#a288e3]"></span>
+                          <span class="w-[1.5px] flex-1 bg-gradient-to-b from-[#a288e3]/75 to-[#a288e3]/15"></span>
+                        </div>
+                      </div>
+                      <span class="mt-1.5 text-[9.5px] text-[#9aaab0] tabular-nums">15:00</span>
+                    </div>
+
+                    <!-- 16:00 -->
+                    <div class="flex h-full flex-col items-center justify-end">
+                      <div class="flex h-[136px] w-full flex-col items-center justify-end">
+                        <div class="flex h-[63%] flex-col items-center">
+                          <span class="h-2 w-2 shrink-0 rounded-full bg-[#19858d]"></span>
+                          <span class="w-[1.5px] flex-1 bg-gradient-to-b from-[#19858d]/75 to-[#19858d]/15"></span>
+                        </div>
+                      </div>
+                      <span class="mt-1.5 text-[9.5px] text-[#9aaab0] tabular-nums">16:00</span>
+                    </div>
+
+                    <!-- 17:00 -->
+                    <div class="flex h-full flex-col items-center justify-end">
+                      <div class="flex h-[136px] w-full flex-col items-center justify-end">
+                        <div class="flex h-[50%] flex-col items-center">
+                          <span class="h-2 w-2 shrink-0 rounded-full bg-[#e6ae57]"></span>
+                          <span class="w-[1.5px] flex-1 bg-gradient-to-b from-[#e6ae57]/75 to-[#e6ae57]/15"></span>
+                        </div>
+                      </div>
+                      <span class="mt-1.5 text-[9.5px] text-[#9aaab0] tabular-nums">17:00</span>
+                    </div>
+
+                    <!-- 18:00 -->
+                    <div class="flex h-full flex-col items-center justify-end">
+                      <div class="flex h-[136px] w-full flex-col items-center justify-end">
+                        <div class="flex h-[36%] flex-col items-center">
+                          <span class="h-2 w-2 shrink-0 rounded-full bg-[#a288e3]"></span>
+                          <span class="w-[1.5px] flex-1 bg-gradient-to-b from-[#a288e3]/75 to-[#a288e3]/15"></span>
+                        </div>
+                      </div>
+                      <span class="mt-1.5 text-[9.5px] text-[#9aaab0] tabular-nums">18:00</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Card 2.2: Bed Occupancy -->
+          <article data-ui="card-bed-occupancy" class="flex flex-col justify-between rounded-[22px] border border-white/85 bg-white/[0.95] p-5 shadow-[0_8px_24px_rgba(20,52,60,0.05)]">
+            <!-- Header -->
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-3">
+                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] bg-[#eaf6f6] text-[#1a7e86]">
+                  <svg viewBox="0 0 20 20" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 15V7.5M17 15v-4.5a2 2 0 0 0-2-2H8.5V12H3" />
+                    <path d="M3 12h14" />
+                    <circle cx="5.8" cy="9.2" r="1.3" />
+                  </svg>
+                </span>
+                <div>
+                  <h2 class="text-[15px] font-medium leading-tight text-[#1a2c33]">Bed Occupancy</h2>
+                  <p class="mt-0.5 text-[11px] font-normal text-[#7e9096]">Total capacity 1,556 beds</p>
+                </div>
+              </div>
+              <button type="button" aria-label="Bed occupancy options" class="flex h-8 w-8 items-center justify-center rounded-full bg-[#f4f7f8] text-[#586e75] hover:bg-[#e9eff1]">
+                <svg viewBox="0 0 20 20" class="h-4 w-4" fill="currentColor" aria-hidden="true">
+                  <circle cx="5.5" cy="10" r="1.25" />
+                  <circle cx="10" cy="10" r="1.25" />
+                  <circle cx="14.5" cy="10" r="1.25" />
+                </svg>
+              </button>
+            </div>
+
+            <!-- 180-Degree Segmented Radial Gauge (36 ticks, 29 filled = 80%) -->
+            <div class="relative mx-auto my-4 flex w-full max-w-[270px] flex-col items-center">
+              <svg viewBox="0 0 260 136" class="w-full overflow-visible" role="img" aria-label="Bed occupancy gauge at 80 percent">
+                <g stroke-width="4.4" stroke-linecap="round">
+                  <!-- Filled 80% (0 deg to 144 deg) -->
+                  <line x1="22" y1="126" x2="46" y2="126" class="stroke-[#22a4aa]" transform="rotate(0 130 126)" />
+                  <line x1="22" y1="126" x2="46" y2="126" class="stroke-[#21a2a8]" transform="rotate(5.14 130 126)" />
+                  <line x1="22" y1="126" x2="46" y2="126" class="stroke-[#20a0a6]" transform="rotate(10.29 130 126)" />
+                  <line x1="22" y1="126" x2="46" y2="126" class="stroke-[#1f9ea4]" transform="rotate(15.43 130 126)" />
+                  <line x1="22" y1="126" x2="46" y2="126" class="stroke-[#1e9ca2]" transform="rotate(20.57 130 126)" />
+                  <line x1="22" y1="126" x2="46" y2="126" class="stroke-[#1e9aa0]" transform="rotate(25.71 130 126)" />
+                  <line x1="22" y1="126" x2="46" y2="126" class="stroke-[#1d989f]" transform="rotate(30.86 130 126)" />
+                  <line x1="22" y1="126" x2="46" y2="126" class="stroke-[#1c969d]" transform="rotate(36 130 126)" />
+                  <line x1="22" y1="126" x2="46" y2="126" class="stroke-[#1b949b]" transform="rotate(41.14 130 126)" />
+                  <line x1="22" y1="126" x2="46" y2="126" class="stroke-[#1a9299]" transform="rotate(46.29 130 126)" />
+                  <line x1="22" y1="126" x2="46" y2="126" class="stroke-[#199097]" transform="rotate(51.43 130 126)" />
+                  <line x1="22" y1="126" x2="46" y2="126" class="stroke-[#188d95]" transform="rotate(56.57 130 126)" />
+                  <line x1="22" y1="126" x2="46" y2="126" class="stroke-[#188b93]" transform="rotate(61.71 130 126)" />
+                  <line x1="22" y1="126" x2="46" y2="126" class="stroke-[#178891]" transform="rotate(66.86 130 126)" />
+                  <line x1="22" y1="126" x2="46" y2="126" class="stroke-[#16868f]" transform="rotate(72 130 126)" />
+                  <line x1="22" y1="126" x2="46" y2="126" class="stroke-[#16838c]" transform="rotate(77.14 130 126)" />
+                  <line x1="22" y1="126" x2="46" y2="126" class="stroke-[#15808a]" transform="rotate(82.29 130 126)" />
+                  <line x1="22" y1="126" x2="46" y2="126" class="stroke-[#157d87]" transform="rotate(87.43 130 126)" />
+                  <line x1="22" y1="126" x2="46" y2="126" class="stroke-[#157a85]" transform="rotate(92.57 130 126)" />
+                  <line x1="22" y1="126" x2="46" y2="126" class="stroke-[#157782]" transform="rotate(97.71 130 126)" />
+                  <line x1="22" y1="126" x2="46" y2="126" class="stroke-[#15747f]" transform="rotate(102.86 130 126)" />
+                  <line x1="22" y1="126" x2="46" y2="126" class="stroke-[#15717c]" transform="rotate(108 130 126)" />
+                  <line x1="22" y1="126" x2="46" y2="126" class="stroke-[#156d79]" transform="rotate(113.14 130 126)" />
+                  <line x1="22" y1="126" x2="46" y2="126" class="stroke-[#156a76]" transform="rotate(118.29 130 126)" />
+                  <line x1="22" y1="126" x2="46" y2="126" class="stroke-[#156672]" transform="rotate(123.43 130 126)" />
+                  <line x1="22" y1="126" x2="46" y2="126" class="stroke-[#16626e]" transform="rotate(128.57 130 126)" />
+                  <line x1="22" y1="126" x2="46" y2="126" class="stroke-[#165e6a]" transform="rotate(133.71 130 126)" />
+                  <line x1="22" y1="126" x2="46" y2="126" class="stroke-[#165a66]" transform="rotate(138.86 130 126)" />
+                  <line x1="22" y1="126" x2="46" y2="126" class="stroke-[#165662]" transform="rotate(144 130 126)" />
+                  <!-- Unfilled 20% -->
+                  <line x1="22" y1="126" x2="46" y2="126" class="stroke-[#e2e8ea]" transform="rotate(149.14 130 126)" />
+                  <line x1="22" y1="126" x2="46" y2="126" class="stroke-[#e2e8ea]" transform="rotate(154.29 130 126)" />
+                  <line x1="22" y1="126" x2="46" y2="126" class="stroke-[#e2e8ea]" transform="rotate(159.43 130 126)" />
+                  <line x1="22" y1="126" x2="46" y2="126" class="stroke-[#e2e8ea]" transform="rotate(164.57 130 126)" />
+                  <line x1="22" y1="126" x2="46" y2="126" class="stroke-[#e2e8ea]" transform="rotate(169.71 130 126)" />
+                  <line x1="22" y1="126" x2="46" y2="126" class="stroke-[#e2e8ea]" transform="rotate(174.86 130 126)" />
+                  <line x1="22" y1="126" x2="46" y2="126" class="stroke-[#e2e8ea]" transform="rotate(180 130 126)" />
+                </g>
+              </svg>
+              <div class="-mt-[54px] flex flex-col items-center text-center">
+                <span class="text-[36px] font-normal leading-none tracking-[-0.02em] text-[#17252c] tabular-nums">80%</span>
+                <span class="mt-1.5 text-[11.5px] font-normal text-[#7e9096]">occupied today</span>
+              </div>
+            </div>
+
+            <!-- Bottom 3-Column Metrics -->
+            <div class="mt-4 grid grid-cols-3 gap-2 rounded-[14px] bg-[#f5f8f9] px-3.5 py-3">
+              <div>
+                <div class="flex items-center gap-1.5 text-[10.5px] text-[#7a8d93]">
+                  <span class="h-1.5 w-1.5 rounded-full bg-[#4f64a8]"></span>
+                  <span>Occupied</span>
+                </div>
+                <p class="mt-1 text-[15px] font-medium leading-none text-[#1a2c33] tabular-nums">1,244</p>
+              </div>
+              <div>
+                <div class="flex items-center gap-1.5 text-[10.5px] text-[#7a8d93]">
+                  <span class="h-1.5 w-1.5 rounded-full bg-[#e6a650]"></span>
+                  <span>Available</span>
+                </div>
+                <p class="mt-1 text-[15px] font-medium leading-none text-[#1a2c33] tabular-nums">312</p>
+              </div>
+              <div>
+                <div class="flex items-center gap-1.5 text-[10.5px] text-[#7a8d93]">
+                  <span class="h-1.5 w-1.5 rounded-full bg-[#df6c73]"></span>
+                  <span>ICU free</span>
+                </div>
+                <p class="mt-1 text-[15px] font-medium leading-none text-[#1a2c33] tabular-nums">5 / 40</p>
+              </div>
+            </div>
+          </article>
+
+          <!-- Card 2.3: Critical Care (Dark Card) -->
+          <article data-ui="card-critical-care" class="flex flex-col justify-between rounded-[22px] border border-white/15 bg-[radial-gradient(circle_at_92%_14%,rgba(130,118,176,0.72)_0%,rgba(62,84,110,0.35)_42%,rgba(24,56,66,0)_72%),linear-gradient(155deg,#1d4551_0%,#244956_52%,#1d3d48_100%)] p-5 text-white shadow-[0_12px_28px_rgba(18,44,52,0.16)]">
+            <!-- Header -->
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-3">
+                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] border border-white/[0.12] bg-white/[0.10] text-white/90">
+                  <svg viewBox="0 0 20 20" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M10 16.5s-6-3.7-6-8.2A3.6 3.6 0 0 1 10 5.6a3.6 3.6 0 0 1 6 2.7c0 4.5-6 8.2-6 8.2Z" />
+                    <path d="M7 9.8h1.7l1-2 1.2 3.4.9-1.4H13" />
+                  </svg>
+                </span>
+                <div>
+                  <h2 class="text-[15px] font-medium leading-tight text-white">Critical Care</h2>
+                  <p class="mt-0.5 text-[11px] font-normal text-white/60">ICU, ventilators &amp; supplies</p>
+                </div>
+              </div>
+              <span class="inline-flex items-center gap-1.5 rounded-full border border-white/[0.18] bg-white/[0.13] px-2.5 py-1 text-[10.5px] font-normal text-white/90">
+                <span class="h-1.5 w-1.5 rounded-full bg-[#f87171]"></span>
+                <span>Live</span>
+              </span>
+            </div>
+
+            <!-- 2 Translucent Stat Sub-Cards -->
+            <div class="mt-4 grid grid-cols-2 gap-2.5">
+              <div class="rounded-[14px] border border-white/[0.12] bg-white/[0.09] p-3">
+                <div class="flex items-start justify-between">
+                  <p class="text-[19px] font-normal leading-none tracking-[-0.01em] text-white tabular-nums">5 <span class="text-white/65">/ 40</span></p>
+                  <svg viewBox="0 0 20 20" class="h-3.5 w-3.5 text-white/65" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 15V7.5M17 15v-4.5a2 2 0 0 0-2-2H8.5V12H3" />
+                    <path d="M3 12h14" />
+                  </svg>
+                </div>
+                <p class="mt-2 text-[10.5px] font-normal text-white/60">ICU beds available</p>
+              </div>
+
+              <div class="rounded-[14px] border border-white/[0.12] bg-white/[0.09] p-3">
+                <div class="flex items-start justify-between">
+                  <p class="text-[19px] font-normal leading-none tracking-[-0.01em] text-white">3 low</p>
+                  <svg viewBox="0 0 20 20" class="h-3.5 w-3.5 text-white/65" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="4.5" y="7.5" width="11" height="5" rx="2.5" transform="rotate(-45 10 10)" />
+                    <path d="m8.2 8.2 3.6 3.6" />
+                  </svg>
+                </div>
+                <p class="mt-2 text-[10.5px] font-normal text-white/60">Critical medications</p>
+              </div>
+            </div>
+
+            <!-- Progress Bars -->
+            <div class="mt-4 space-y-3">
+              <div>
+                <div class="flex items-center justify-between text-[11px]">
+                  <span class="inline-flex items-center gap-1.5 text-white/85">
+                    <svg viewBox="0 0 20 20" class="h-3.5 w-3.5 text-white/75" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M10 4v6M10 10c-2 0-4.5 1.5-4.5 4.2 0 1 .7 1.8 1.8 1.8 1.3 0 2.7-1.1 2.7-2.6M10 10c2 0 4.5 1.5 4.5 4.2 0 1-.7 1.8-1.8 1.8-1.3 0-2.7-1.1-2.7-2.6" />
+                    </svg>
+                    <span>Ventilator usage</span>
+                  </span>
+                  <span class="font-medium text-white/95 tabular-nums">32 / 35</span>
+                </div>
+                <div class="mt-1.5 h-[5px] w-full overflow-hidden rounded-full bg-white/[0.15]">
+                  <div class="h-full w-[91%] rounded-full bg-gradient-to-r from-[#5eead4] via-[#7dd3fc] to-[#c4b5fd]"></div>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between text-[11px]">
+                  <span class="inline-flex items-center gap-1.5 text-white/85">
+                    <svg viewBox="0 0 20 20" class="h-3.5 w-3.5 text-white/75" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M3 8h9a2 2 0 1 0-2-2M3 11.5h12.5a1.8 1.8 0 1 1-1.8 1.8M3 15h6.5" />
+                    </svg>
+                    <span>Oxygen supply</span>
+                  </span>
+                  <span class="font-medium text-white/95 tabular-nums">95%</span>
+                </div>
+                <div class="mt-1.5 h-[5px] w-full overflow-hidden rounded-full bg-white/[0.15]">
+                  <div class="h-full w-[95%] rounded-full bg-gradient-to-r from-[#2dd4bf] to-[#5eead4]"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Bottom White Action Alert -->
+            <div class="mt-4 flex items-center justify-between gap-2 rounded-[14px] bg-white px-3.5 py-2.5 text-[#1a2c33] shadow-sm">
+              <div class="flex items-center gap-2.5">
+                <svg viewBox="0 0 20 20" class="h-4 w-4 shrink-0 text-[#d85a5a]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M9.13 3.5a1 1 0 0 1 1.74 0l6.6 11.5a1 1 0 0 1-.87 1.5H3.4a1 1 0 0 1-.87-1.5l6.6-11.5Z" />
+                  <path d="M10 8v3" />
+                  <circle cx="10" cy="13.5" r="0.6" fill="currentColor" stroke="none" />
+                </svg>
+                <div>
+                  <p class="text-[11.5px] font-medium leading-tight text-[#1a2c33]">2 critical patients</p>
+                  <p class="mt-0.5 text-[9.5px] font-normal text-[#7e9096]">Need ICU beds · flagged 13:00</p>
+                </div>
+              </div>
+              <button type="button" class="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#183842] px-3 py-1.5 text-[11px] font-medium text-white transition-colors hover:bg-[#1f4956]">
+                <span>Assign</span>
+                <span aria-hidden="true">→</span>
+              </button>
+            </div>
+          </article>
+        </section>
+
+        <!-- Row 3: Bottom 3-Column Equal Bento Grid -->
+        <section data-ui="bento-row-bottom" class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
+
+          <!-- Card 3.1: Inpatients -->
+          <article data-ui="card-inpatients" class="flex flex-col justify-between rounded-[22px] border border-white/85 bg-white/[0.96] p-5 shadow-[0_8px_24px_rgba(20,52,60,0.04)]">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-3">
+                  <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] bg-[#eaf6f6] text-[#1a7e86]">
+                    <svg viewBox="0 0 20 20" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <circle cx="8" cy="6.5" r="2.7" />
+                      <path d="M3 15.5c.6-2.5 2.5-3.8 5-3.8s4.4 1.3 5 3.8" />
+                      <circle cx="14.2" cy="7.5" r="2" />
+                      <path d="M14.5 11.8c1.5.3 2.6 1.2 3 3" />
+                    </svg>
+                  </span>
+                  <div>
+                    <h2 class="text-[15px] font-medium leading-tight text-[#1a2c33]">Inpatients</h2>
+                    <p class="mt-0.5 text-[11px] font-normal text-[#7e9096]">Live ward census</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" aria-label="Filter inpatients" class="flex h-8 w-8 items-center justify-center rounded-full bg-[#f4f7f8] text-[#586e75] hover:bg-[#e9eff1]">
+                    <svg viewBox="0 0 20 20" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+                      <path d="M4 6h12M6 10h8M8 14h4" />
+                    </svg>
+                  </button>
+                  <button type="button" aria-label="Inpatients options" class="flex h-8 w-8 items-center justify-center rounded-full bg-[#f4f7f8] text-[#586e75] hover:bg-[#e9eff1]">
+                    <svg viewBox="0 0 20 20" class="h-4 w-4" fill="currentColor" aria-hidden="true">
+                      <circle cx="5.5" cy="10" r="1.25" />
+                      <circle cx="10" cy="10" r="1.25" />
+                      <circle cx="14.5" cy="10" r="1.25" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Metric -->
+              <div class="mt-4 flex items-baseline gap-2">
+                <span class="text-[32px] font-normal leading-none tracking-[-0.02em] text-[#17252c] tabular-nums">1,200</span>
+                <span class="text-[12px] font-normal text-[#7e9096]">active patients</span>
+              </div>
+
+              <!-- Segmented Horizontal Bar -->
+              <div class="mt-4 flex h-2.5 w-full items-center gap-1.5" role="img" aria-label="1005 stable, 120 serious, 75 critical">
+                <div class="h-full w-[83.75%] rounded-full bg-[#17878f]"></div>
+                <div class="h-full w-[10%] rounded-full bg-[#f0b35e]"></div>
+                <div class="h-full w-[6.25%] rounded-full bg-[#e06c65]"></div>
+              </div>
+
+              <!-- 3-Column Status Counts -->
+              <div class="mt-3.5 grid grid-cols-3 gap-2">
+                <div>
+                  <div class="flex items-center gap-1.5 text-[10.5px] text-[#7a8d93]">
+                    <span class="h-1.5 w-1.5 rounded-full bg-[#17878f]"></span>
+                    <span>Stable</span>
+                  </div>
+                  <p class="mt-1 text-[15px] font-medium leading-none text-[#1a2c33] tabular-nums">1005</p>
+                </div>
+                <div>
+                  <div class="flex items-center gap-1.5 text-[10.5px] text-[#7a8d93]">
+                    <span class="h-1.5 w-1.5 rounded-full bg-[#f0b35e]"></span>
+                    <span>Serious</span>
+                  </div>
+                  <p class="mt-1 text-[15px] font-medium leading-none text-[#1a2c33] tabular-nums">120</p>
+                </div>
+                <div>
+                  <div class="flex items-center gap-1.5 text-[10.5px] text-[#7a8d93]">
+                    <span class="h-1.5 w-1.5 rounded-full bg-[#e06c65]"></span>
+                    <span>Critical</span>
+                  </div>
+                  <p class="mt-1 text-[15px] font-medium leading-none text-[#1a2c33] tabular-nums">75</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Footer Strip -->
+            <div class="mt-5 grid grid-cols-3 gap-2 rounded-[14px] bg-[#f5f8f9] px-3 py-2.5">
+              <div class="flex items-center gap-2">
+                <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#177e86] text-[11px] text-white" aria-hidden="true">↙</span>
+                <div>
+                  <p class="text-[13px] font-medium leading-none text-[#1a2c33] tabular-nums">18</p>
+                  <p class="mt-0.5 text-[10px] text-[#7e9096]">Admitted</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#e7eff1] text-[11px] text-[#3a5964]" aria-hidden="true">↗</span>
+                <div>
+                  <p class="text-[13px] font-medium leading-none text-[#1a2c33] tabular-nums">11</p>
+                  <p class="mt-0.5 text-[10px] text-[#7e9096]">Discharged</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#dff5eb] text-[12px] font-medium text-[#1b8a5a]" aria-hidden="true">+</span>
+                <div>
+                  <p class="text-[13px] font-medium leading-none text-[#1a2c33] tabular-nums">+7</p>
+                  <p class="mt-0.5 text-[10px] text-[#7e9096]">Net change</p>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Card 3.2: Staff on Duty -->
+          <article data-ui="card-staff" class="flex flex-col justify-between rounded-[22px] border border-white/85 bg-white/[0.96] p-5 shadow-[0_8px_24px_rgba(20,52,60,0.04)]">
+            <div>
+              <!-- Header + Avatar Stack -->
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-3">
+                  <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] bg-[#eaf6f6] text-[#1a7e86]">
+                    <svg viewBox="0 0 20 20" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M5 4v4a4 4 0 0 0 8 0V4" />
+                      <path d="M9 12v2.2a3.3 3.3 0 0 0 6.6 0V11" />
+                      <circle cx="15.6" cy="9.8" r="1.2" />
+                    </svg>
+                  </span>
+                  <div>
+                    <h2 class="text-[15px] font-medium leading-tight text-[#1a2c33]">Staff on Duty</h2>
+                    <p class="mt-0.5 text-[11px] font-normal text-[#7e9096]">66 on shift · Morning (08-16)</p>
+                  </div>
+                </div>
+
+                <!-- Avatar Stack Placeholders -->
+                <div class="flex items-center -space-x-2" aria-label="Staff avatars plus 63 others">
+                  <span class="h-7 w-7 overflow-hidden rounded-full border-2 border-white bg-[#d5e3e8]">
+                    <svg viewBox="0 0 32 32" class="h-full w-full" aria-hidden="true">
+                      <rect width="32" height="32" fill="#d9e4e8" />
+                      <circle cx="16" cy="12" r="5" fill="#9a6b54" />
+                      <path d="M6 32c1-7 4.5-10 10-10s9 3 10 10H6Z" fill="#2c4e59" />
+                    </svg>
+                  </span>
+                  <span class="h-7 w-7 overflow-hidden rounded-full border-2 border-white bg-[#e4dedb]">
+                    <svg viewBox="0 0 32 32" class="h-full w-full" aria-hidden="true">
+                      <rect width="32" height="32" fill="#e8e2dc" />
+                      <circle cx="16" cy="12" r="5" fill="#d4a187" />
+                      <path d="M6 32c1-7 4.5-10 10-10s9 3 10 10H6Z" fill="#4f6d7a" />
+                    </svg>
+                  </span>
+                  <span class="h-7 w-7 overflow-hidden rounded-full border-2 border-white bg-[#dde6e3]">
+                    <svg viewBox="0 0 32 32" class="h-full w-full" aria-hidden="true">
+                      <rect width="32" height="32" fill="#dce5e2" />
+                      <circle cx="16" cy="12" r="5" fill="#734c3d" />
+                      <path d="M6 32c1-7 4.5-10 10-10s9 3 10 10H6Z" fill="#f8fafc" />
+                    </svg>
+                  </span>
+                  <span class="flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-[#173640] text-[9.5px] font-medium text-white">+63</span>
+                </div>
+              </div>
+
+              <!-- 3 Pastel Role Tiles -->
+              <div class="mt-4 grid grid-cols-3 gap-2.5">
+                <div class="rounded-[14px] bg-[#f4effc] px-3 py-2.5">
+                  <div class="flex items-center justify-between text-[#7f63b8]">
+                    <span class="text-[10.5px] font-normal">Doctors</span>
+                    <svg viewBox="0 0 20 20" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M5.5 4.5v3.5a3.5 3.5 0 0 0 7 0V4.5" />
+                      <path d="M9 11.5v2a3 3 0 0 0 6 0v-2.5" />
+                      <circle cx="15" cy="9.8" r="1.1" />
+                    </svg>
+                  </div>
+                  <p class="mt-1.5 text-[21px] font-normal leading-none text-[#1a2c33] tabular-nums">12</p>
+                </div>
+
+                <div class="rounded-[14px] bg-[#e9f8f6] px-3 py-2.5">
+                  <div class="flex items-center justify-between text-[#268e86]">
+                    <span class="text-[10.5px] font-normal">Nurses</span>
+                    <svg viewBox="0 0 20 20" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="m13.5 4.5 2 2M5 15l2.5-2.5M7 10.5l2.5 2.5 5-5-2.5-2.5-5 5Z" />
+                    </svg>
+                  </div>
+                  <p class="mt-1.5 text-[21px] font-normal leading-none text-[#1a2c33] tabular-nums">34</p>
+                </div>
+
+                <div class="rounded-[14px] bg-[#fdf5e9] px-3 py-2.5">
+                  <div class="flex items-center justify-between text-[#c28437]">
+                    <span class="text-[10.5px] font-normal">Support</span>
+                    <svg viewBox="0 0 20 20" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <circle cx="10" cy="7" r="2.7" />
+                      <path d="M5 15.5c.6-2.4 2.5-3.7 5-3.7s4.4 1.3 5 3.7" />
+                    </svg>
+                  </div>
+                  <p class="mt-1.5 text-[21px] font-normal leading-none text-[#1a2c33] tabular-nums">20</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- 2 Doctor Rows -->
+            <div class="mt-3.5 space-y-2">
+              <div class="flex items-center justify-between gap-2 rounded-[14px] bg-[#f6f8f9] px-3 py-2">
+                <div class="flex items-center gap-2.5">
+                  <span class="h-8 w-8 shrink-0 overflow-hidden rounded-full bg-[#e6dfd8]" aria-hidden="true">
+                    <svg viewBox="0 0 36 36" class="h-full w-full">
+                      <rect width="36" height="36" fill="#ece5de" />
+                      <circle cx="18" cy="13.5" r="5.5" fill="#c9937b" />
+                      <path d="M11 13c0-5 14-5 14 0-1-2.5-3.5-3.8-7-3.8S12 10.5 11 13Z" fill="#4b3228" />
+                      <path d="M7 36c1.2-7.5 5-11 11-11s9.8 3.5 11 11H7Z" fill="#ffffff" />
+                    </svg>
+                  </span>
+                  <div>
+                    <p class="text-[12.5px] font-medium leading-tight text-[#1a2c33]">Dr. Esther Howard</p>
+                    <p class="mt-0.5 text-[10.5px] font-normal text-[#7e9096]">Cardiology · Ward B</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="inline-flex items-center gap-1 rounded-full bg-[#e4f6ee] px-2.5 py-0.5 text-[10px] font-medium text-[#1b8a5a]">
+                    <span class="h-1.5 w-1.5 rounded-full bg-[#22c55e]"></span>
+                    <span>Available</span>
+                  </span>
+                  <button type="button" aria-label="Call Dr. Esther Howard" class="flex h-7 w-7 items-center justify-center rounded-full border border-[#e6ecef] bg-white text-[#4b6068] hover:bg-[#f0f4f5]">
+                    <svg viewBox="0 0 20 20" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M6.2 4.5h2.2l1 2.7-1.4 1.1a8.5 8.5 0 0 0 3.7 3.7l1.1-1.4 2.7 1v2.2a1.5 1.5 0 0 1-1.6 1.5A11.4 11.4 0 0 1 4.7 6.1a1.5 1.5 0 0 1 1.5-1.6Z" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between gap-2 rounded-[14px] bg-[#f6f8f9] px-3 py-2">
+                <div class="flex items-center gap-2.5">
+                  <span class="h-8 w-8 shrink-0 overflow-hidden rounded-full bg-[#dde5e9]" aria-hidden="true">
+                    <svg viewBox="0 0 36 36" class="h-full w-full">
+                      <rect width="36" height="36" fill="#dfe7eb" />
+                      <circle cx="18" cy="13.5" r="5.5" fill="#8b5d49" />
+                      <path d="M11.5 13c.5-4.5 12.5-4.5 13 0-.8-2.2-3.2-3.5-6.5-3.5S12.3 10.8 11.5 13Z" fill="#231c1a" />
+                      <path d="M7 36c1.2-7.5 5-11 11-11s9.8 3.5 11 11H7Z" fill="#3a6670" />
+                    </svg>
+                  </span>
+                  <div>
+                    <p class="text-[12.5px] font-medium leading-tight text-[#1a2c33]">Dr. Darlene Robertson</p>
+                    <p class="mt-0.5 text-[10.5px] font-normal text-[#7e9096]">Emergency · OR 2</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="inline-flex items-center gap-1 rounded-full bg-[#fef2e4] px-2.5 py-0.5 text-[10px] font-medium text-[#c87929]">
+                    <span class="h-1.5 w-1.5 rounded-full bg-[#f59e0b]"></span>
+                    <span>In surgery</span>
+                  </span>
+                  <button type="button" aria-label="Call Dr. Darlene Robertson" class="flex h-7 w-7 items-center justify-center rounded-full border border-[#e6ecef] bg-white text-[#4b6068] hover:bg-[#f0f4f5]">
+                    <svg viewBox="0 0 20 20" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M6.2 4.5h2.2l1 2.7-1.4 1.1a8.5 8.5 0 0 0 3.7 3.7l1.1-1.4 2.7 1v2.2a1.5 1.5 0 0 1-1.6 1.5A11.4 11.4 0 0 1 4.7 6.1a1.5 1.5 0 0 1 1.5-1.6Z" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Card 3.3: Inpatient Flow -->
+          <article data-ui="card-inpatient-flow" class="flex flex-col justify-between rounded-[22px] border border-white/85 bg-white/[0.96] p-5 shadow-[0_8px_24px_rgba(20,52,60,0.04)]">
+            <div>
+              <!-- Header -->
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-3">
+                  <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] bg-[#eaf6f6] text-[#1a7e86]">
+                    <svg viewBox="0 0 20 20" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                      <path d="M5.5 15V9.5M10 15V5.5M14.5 15V11" />
+                    </svg>
+                  </span>
+                  <div>
+                    <h2 class="text-[15px] font-medium leading-tight text-[#1a2c33]">Inpatient Flow</h2>
+                    <p class="mt-0.5 text-[11px] font-normal text-[#7e9096]">Admitted vs discharged, today</p>
+                  </div>
+                </div>
+                <button type="button" aria-label="Inpatient flow options" class="flex h-8 w-8 items-center justify-center rounded-full bg-[#f4f7f8] text-[#586e75] hover:bg-[#e9eff1]">
+                  <svg viewBox="0 0 20 20" class="h-4 w-4" fill="currentColor" aria-hidden="true">
+                    <circle cx="5.5" cy="10" r="1.25" />
+                    <circle cx="10" cy="10" r="1.25" />
+                    <circle cx="14.5" cy="10" r="1.25" />
+                  </svg>
+                </button>
+              </div>
+
+              <!-- Legend -->
+              <div class="mt-3.5 flex items-center gap-4 text-[11px] text-[#6d8087]">
+                <span class="inline-flex items-center gap-1.5">
+                  <span class="h-2 w-2 rounded-[3px] bg-[#15848c]"></span>
+                  <span>Admitted</span>
+                </span>
+                <span class="inline-flex items-center gap-1.5">
+                  <span class="h-2 w-2 rounded-[3px] bg-[#a68ee8]"></span>
+                  <span>Discharged</span>
+                </span>
+              </div>
+            </div>
+
+            <!-- Grouped Vertical Bar Chart -->
+            <div class="relative mt-5 pt-3">
+              <div class="flex items-stretch gap-3">
+                <!-- Y-Axis -->
+                <div class="flex h-[152px] w-7 shrink-0 flex-col justify-between pb-5 text-right text-[10px] text-[#9aaab0] tabular-nums">
+                  <span>1.5k</span>
+                  <span>750</span>
+                  <span>0</span>
+                </div>
+
+                <!-- Plot Area -->
+                <div class="relative flex-1">
+                  <!-- Faint Gridlines -->
+                  <div class="pointer-events-none absolute inset-x-0 top-1.5 bottom-5 flex flex-col justify-between">
+                    <div class="border-t border-dashed border-[#ebf0f2]"></div>
+                    <div class="border-t border-dashed border-[#ebf0f2]"></div>
+                    <div class="border-t border-[#e9eef0]"></div>
+                  </div>
+
+                  <!-- 5 Grouped Bar Pairs -->
+                  <div class="relative grid h-[152px] grid-cols-5 items-end gap-2">
+                    <!-- 09:00 -->
+                    <div class="flex h-full flex-col items-center justify-end">
+                      <div class="flex h-[132px] items-end gap-1">
+                        <span class="h-[42%] w-3.5 rounded-[5px] bg-[#d4e6e5]"></span>
+                        <span class="h-[30%] w-3.5 rounded-[5px] bg-[#e5e0f6]"></span>
+                      </div>
+                      <span class="mt-1.5 text-[9.5px] text-[#9aaab0] tabular-nums">09:00</span>
+                    </div>
+
+                    <!-- 11:00 -->
+                    <div class="flex h-full flex-col items-center justify-end">
+                      <div class="flex h-[132px] items-end gap-1">
+                        <span class="h-[68%] w-3.5 rounded-[5px] bg-[#d4e6e5]"></span>
+                        <span class="h-[56%] w-3.5 rounded-[5px] bg-[#e5e0f6]"></span>
+                      </div>
+                      <span class="mt-1.5 text-[9.5px] text-[#9aaab0] tabular-nums">11:00</span>
+                    </div>
+
+                    <!-- 13:00 Active Highlight -->
+                    <div class="relative flex h-full flex-col items-center justify-end">
+                      <span class="absolute -top-5 z-10 rounded-full bg-[#183842] px-2.5 py-0.5 text-[10px] font-medium text-white shadow-[0_4px_12px_rgba(20,52,60,0.2)] tabular-nums">1,380</span>
+                      <div class="flex h-[132px] items-end gap-1">
+                        <span class="h-[92%] w-3.5 rounded-[5px] bg-[#15848c]"></span>
+                        <span class="h-[78%] w-3.5 rounded-[5px] bg-[#a68ee8]"></span>
+                      </div>
+                      <span class="mt-1.5 text-[9.5px] font-semibold text-[#18343d] tabular-nums">13:00</span>
+                    </div>
+
+                    <!-- 15:00 -->
+                    <div class="flex h-full flex-col items-center justify-end">
+                      <div class="flex h-[132px] items-end gap-1">
+                        <span class="h-[76%] w-3.5 rounded-[5px] bg-[#d4e6e5]"></span>
+                        <span class="h-[64%] w-3.5 rounded-[5px] bg-[#e5e0f6]"></span>
+                      </div>
+                      <span class="mt-1.5 text-[9.5px] text-[#9aaab0] tabular-nums">15:00</span>
+                    </div>
+
+                    <!-- 17:00 -->
+                    <div class="flex h-full flex-col items-center justify-end">
+                      <div class="flex h-[132px] items-end gap-1">
+                        <span class="h-[52%] w-3.5 rounded-[5px] bg-[#d4e6e5]"></span>
+                        <span class="h-[36%] w-3.5 rounded-[5px] bg-[#e5e0f6]"></span>
+                      </div>
+                      <span class="mt-1.5 text-[9.5px] text-[#9aaab0] tabular-nums">17:00</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+
+        </section>
+      </main>
+    </div>
+  </div>
+</body>
+</html>
