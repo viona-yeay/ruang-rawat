@@ -4,6 +4,7 @@ namespace App\Actions\Fortify;
 
 use App\Concerns\PasswordValidationRules;
 use App\Concerns\ProfileValidationRules;
+use App\Enums\UserRole;
 use App\Models\User;
 use Illuminate\Support\Facades\Validator;
 use Laravel\Fortify\Contracts\CreatesNewUsers;
@@ -15,19 +16,25 @@ class CreateNewUser implements CreatesNewUsers
     /**
      * Validate and create a newly registered user.
      *
-     * @param  array<string, string>  $input
+     * @param  array<string, mixed>  $input
      */
     public function create(array $input): User
     {
-        Validator::make($input, [
+        $validated = Validator::make($input, [
             ...$this->profileRules(),
+            'identity_number' => ['nullable', 'string', 'max:64'],
+            'phone' => ['nullable', 'string', 'max:32'],
             'password' => $this->passwordRules(),
         ])->validate();
 
         return User::create([
-            'name' => $input['name'],
-            'email' => $input['email'],
-            'password' => $input['password'],
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'identity_number' => $validated['identity_number'] ?? null,
+            'phone' => $validated['phone'] ?? null,
+            'password' => $validated['password'],
+            'role' => UserRole::Pelapor,
+            'is_active' => true,
         ]);
     }
 }

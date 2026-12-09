@@ -4,8 +4,9 @@ use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'welcome')->name('home');
 
-Route::middleware(['auth', 'verified'])->group(function () {
+Route::middleware(['auth', 'active'])->group(function () {
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
+    Route::get('/profile', fn () => response('ok'))->name('ruangrawat.profile.stub');
 });
 
 require __DIR__.'/settings.php';
