@@ -17,7 +17,9 @@ use App\Models\ReportWatcher;
 use App\Models\Room;
 use App\Models\User;
 use Database\Seeders\CampusDemoSeeder;
+use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 
 uses(RefreshDatabase::class);
@@ -132,4 +134,40 @@ test('facility auto generates qr_token on creation and domain relations resolve'
     expect($report->damageCategory->is($category))->toBeTrue();
     expect($report->photos)->toHaveCount(1);
     expect($report->watchers)->toHaveCount(1);
+});
+
+test('database seeder enables model events and generates facility qr tokens', function () {
+    $this->seed(DatabaseSeeder::class);
+
+    $vending = Facility::where('asset_code', 'VM-GDA-01')->first();
+
+    expect($vending)->not->toBeNull();
+    expect($vending->qr_token)->toMatch('/^[0-9a-f-]{36}$/i');
+});
+
+test('user defaults and hasRole handle newly created and partial users safely', function () {
+    $createdUser = User::create([
+        'name' => 'Pelapor Baru',
+        'email' => 'baru@ruangrawat.test',
+        'password' => Hash::make('password'),
+    ]);
+
+    expect($createdUser->hasRole(UserRole::Pelapor))->toBeTrue();
+    expect($createdUser->isActive())->toBeTrue();
+
+    $partialUser = new User;
+    $partialUser->role = null;
+
+    expect($partialUser->hasRole(UserRole::Pelapor))->toBeFalse();
+});
+
+test('report isOverdue handles unsaved or null sla_due_at and status safely', function () {
+    $unsavedReport = new Report;
+
+    expect($unsavedReport->isOverdue())->toBeFalse();
+
+    $reportWithNullStatus = new Report(['sla_due_at' => now()->subHour()]);
+    $reportWithNullStatus->status = null;
+
+    expect($reportWithNullStatus->isOverdue())->toBeFalse();
 });

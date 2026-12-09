@@ -25,7 +25,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string $email
  * @property Carbon|null $email_verified_at
  * @property string $password
- * @property UserRole $role
+ * @property UserRole|null $role
  * @property string|null $identity_number
  * @property string|null $phone
  * @property TechnicianSpecialty|null $specialty
@@ -56,6 +56,14 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     use HasFactory, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
 
     /**
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'role' => UserRole::Pelapor->value,
+        'is_active' => true,
+    ];
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
@@ -79,7 +87,11 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 
     public function hasRole(UserRole|string ...$roles): bool
     {
-        $currentRole = $this->role->value;
+        $currentRole = $this->role?->value;
+
+        if ($currentRole === null) {
+            return false;
+        }
 
         foreach ($roles as $role) {
             $expected = $role instanceof UserRole ? $role->value : $role;

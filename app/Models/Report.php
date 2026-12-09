@@ -21,13 +21,13 @@ use Illuminate\Support\Carbon;
  * @property int|null $assigned_technician_id
  * @property string $location_detail
  * @property ReportPriority $priority
- * @property ReportStatus $status
+ * @property ReportStatus|null $status
  * @property string $description
  * @property string|null $rejection_reason
  * @property string|null $resolution_note
  * @property Carbon|null $invalid_flagged_at
  * @property string|null $invalid_flag_note
- * @property Carbon $sla_due_at
+ * @property Carbon|null $sla_due_at
  * @property Carbon|null $assigned_at
  * @property Carbon|null $started_at
  * @property Carbon|null $submitted_at
@@ -44,6 +44,13 @@ class Report extends Model
 {
     /** @use HasFactory<ReportFactory> */
     use HasFactory;
+
+    /**
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'status' => ReportStatus::Menunggu->value,
+    ];
 
     /**
      * @var list<string>
@@ -97,8 +104,9 @@ class Report extends Model
 
     public function isOverdue(): bool
     {
-        return ! $this->status->isTerminal()
-            && $this->sla_due_at->isPast();
+        return $this->status !== null
+            && ! $this->status->isTerminal()
+            && ($this->sla_due_at?->isPast() ?? false);
     }
 
     /**
