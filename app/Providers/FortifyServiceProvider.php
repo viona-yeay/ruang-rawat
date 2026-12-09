@@ -46,7 +46,7 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::createUsersUsing(CreateNewUser::class);
 
         Fortify::authenticateUsing(function (Request $request): ?User {
-            $email = Str::lower($request->string('email')->toString());
+            $email = Str::lower(trim($request->string('email')->toString()));
             $password = $request->string('password')->toString();
 
             $user = User::where('email', $email)->first();

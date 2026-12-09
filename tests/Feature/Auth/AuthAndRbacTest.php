@@ -11,7 +11,9 @@ use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
+use Laravel\Fortify\Contracts\CreatesNewUsers;
 
 uses(RefreshDatabase::class);
 
@@ -231,4 +233,79 @@ test('reverb channels authorize user, admin, and report visibility boundaries', 
     expect($reportChannel($stranger, $report->id))->toBeFalse();
     expect($reportChannel($inactiveAdmin, $report->id))->toBeFalse();
     expect($reportChannel($admin, 999999))->toBeFalse();
+});
+
+test('deactivated user is logged out when requesting or updating settings profile', function () {
+    $user = User::factory()->pelapor()->create(['password' => 'Password123!']);
+
+    $this->post('/login', ['email' => $user->email, 'password' => 'Password123!'])
+        ->assertRedirect('/dashboard');
+
+    $user->forceFill(['is_active' => false])->save();
+
+    $this->get('/settings/profile')
+        ->assertRedirect('/login')
+        ->assertSessionHas('error', 'Akun Anda sedang dinonaktifkan. Hubungi Admin Sarpras.');
+    $this->assertGuest();
+
+    $secondUser = User::factory()->pelapor()->create(['password' => 'Password123!']);
+    $this->post('/login', ['email' => $secondUser->email, 'password' => 'Password123!'])
+        ->assertRedirect('/dashboard');
+
+    $secondUser->forceFill(['is_active' => false])->save();
+
+    $this->patch('/settings/profile', [
+        'name' => 'Nama Diubah',
+        'email' => $secondUser->email,
+    ])
+        ->assertRedirect('/login')
+        ->assertSessionHas('error', 'Akun Anda sedang dinonaktifkan. Hubungi Admin Sarpras.');
+    $this->assertGuest();
+    expect($secondUser->fresh()->name)->not->toBe('Nama Diubah');
+});
+
+test('registration normalizes mixed-case email, allows mixed-case login, and rejects case-differing duplicates', function () {
+    $this->post('/register', [
+        'name' => 'Mahasiswa Mixed Case',
+        'email' => 'Mahasiswa@Kampus.Test',
+        'password' => 'Password123!',
+        'password_confirmation' => 'Password123!',
+    ])->assertRedirect('/dashboard');
+
+    $user = User::where('email', 'mahasiswa@kampus.test')->first();
+    expect($user)->not->toBeNull();
+    expect($user?->email)->toBe('mahasiswa@kampus.test');
+
+    $this->post('/logout')->assertRedirect('/');
+    $this->assertGuest();
+
+    $this->post('/login', [
+        'email' => 'mAhAsIsWa@kAmPuS.tEsT',
+        'password' => 'Password123!',
+    ])->assertRedirect('/dashboard');
+    $this->assertAuthenticatedAs($user);
+
+    $this->post('/logout')->assertRedirect('/');
+
+    $this->post('/register', [
+        'name' => 'Duplikat Kapital',
+        'email' => 'MAHASISWA@KAMPUS.TEST',
+        'password' => 'Password123!',
+        'password_confirmation' => 'Password123!',
+    ])->assertSessionHasErrors('email');
+
+    $directUser = app(CreatesNewUsers::class)->create([
+        'name' => 'Direct Creator',
+        'email' => 'Direct.Mixed@Kampus.Test',
+        'password' => 'Password123!',
+        'password_confirmation' => 'Password123!',
+    ]);
+    expect($directUser->email)->toBe('direct.mixed@kampus.test');
+
+    expect(fn () => app(CreatesNewUsers::class)->create([
+        'name' => 'Direct Duplicate',
+        'email' => 'DIRECT.MIXED@KAMPUS.TEST',
+        'password' => 'Password123!',
+        'password_confirmation' => 'Password123!',
+    ]))->toThrow(ValidationException::class);
 });

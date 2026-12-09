@@ -7,6 +7,7 @@ use App\Concerns\ProfileValidationRules;
 use App\Enums\UserRole;
 use App\Models\User;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Laravel\Fortify\Contracts\CreatesNewUsers;
 
 class CreateNewUser implements CreatesNewUsers
@@ -20,6 +21,10 @@ class CreateNewUser implements CreatesNewUsers
      */
     public function create(array $input): User
     {
+        if (isset($input['email']) && is_string($input['email'])) {
+            $input['email'] = Str::lower(trim($input['email']));
+        }
+
         $validated = Validator::make($input, [
             ...$this->profileRules(),
             'identity_number' => ['nullable', 'string', 'max:64'],
@@ -27,9 +32,13 @@ class CreateNewUser implements CreatesNewUsers
             'password' => $this->passwordRules(),
         ])->validate();
 
+        $email = is_string($validated['email'])
+            ? Str::lower(trim($validated['email']))
+            : $validated['email'];
+
         return User::create([
             'name' => $validated['name'],
-            'email' => $validated['email'],
+            'email' => $email,
             'identity_number' => $validated['identity_number'] ?? null,
             'phone' => $validated['phone'] ?? null,
             'password' => $validated['password'],
