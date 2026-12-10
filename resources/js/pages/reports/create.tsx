@@ -21,7 +21,7 @@ import {
     Wrench,
 } from 'lucide-react';
 import type { ChangeEvent, FormEvent } from 'react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import InputError from '@/components/input-error';
 import { BentoCard } from '@/components/ruangrawat/bento-card';
 import { DamageCategoryIcon } from '@/components/ruangrawat/damage-category-icon';
@@ -135,6 +135,7 @@ export default function CreateReportPage({
         'idle' | 'loading' | 'ready' | 'error'
     >(initialFacility ? 'ready' : 'idle');
     const [duplicatesError, setDuplicatesError] = useState<string | null>(null);
+    const [watchError, setWatchError] = useState<string | null>(null);
     const [allowNewReport, setAllowNewReport] = useState(false);
     const [watchingReportId, setWatchingReportId] = useState<number | null>(
         null,
@@ -187,45 +188,58 @@ export default function CreateReportPage({
 
     const normalizedSearch = facilitySearch.trim().toLowerCase();
 
-    const filteredRooms =
-        selectedBuildingId === ''
-            ? rooms
-            : rooms.filter(
-                  (room) => String(room.building_id) === selectedBuildingId,
-              );
+    const filteredRooms = useMemo(
+        () =>
+            selectedBuildingId === ''
+                ? rooms
+                : rooms.filter(
+                      (room) => String(room.building_id) === selectedBuildingId,
+                  ),
+        [rooms, selectedBuildingId],
+    );
 
-    const filteredFacilities = facilities.filter((facility) => {
-        if (
-            selectedBuildingId !== '' &&
-            String(facility.building_id ?? '') !== selectedBuildingId
-        ) {
-            return false;
-        }
-
-        if (
-            selectedRoomId !== '' &&
-            String(facility.room_id) !== selectedRoomId
-        ) {
-            return false;
-        }
-
+    const searchFacilities = useMemo(() => {
         if (normalizedSearch === '') {
-            return true;
+            return [];
         }
 
-        return [
-            facility.asset_code,
-            facility.name,
-            facility.building_code,
-            facility.building_name,
-            facility.room_name,
-            facility.room_floor,
-            facility.default_category_name ?? '',
-        ]
-            .join(' ')
-            .toLowerCase()
-            .includes(normalizedSearch);
-    });
+        return facilities.filter((facility) =>
+            [
+                facility.asset_code,
+                facility.name,
+                facility.building_code,
+                facility.building_name,
+                facility.room_name,
+                facility.room_floor,
+                facility.default_category_name ?? '',
+            ]
+                .join(' ')
+                .toLowerCase()
+                .includes(normalizedSearch),
+        );
+    }, [facilities, normalizedSearch]);
+
+    const dropdownFacilities = useMemo(
+        () =>
+            facilities.filter((facility) => {
+                if (
+                    selectedBuildingId !== '' &&
+                    String(facility.building_id ?? '') !== selectedBuildingId
+                ) {
+                    return false;
+                }
+
+                if (
+                    selectedRoomId !== '' &&
+                    String(facility.room_id) !== selectedRoomId
+                ) {
+                    return false;
+                }
+
+                return true;
+            }),
+        [facilities, selectedBuildingId, selectedRoomId],
+    );
 
     const selectedFacility =
         form.data.facility_id !== ''
@@ -302,7 +316,10 @@ export default function CreateReportPage({
             );
             setDuplicatesStatus('ready');
         } catch (error) {
-            if (error instanceof DOMException && error.name === 'AbortError') {
+            if (
+                controller.signal.aborted ||
+                (error instanceof DOMException && error.name === 'AbortError')
+            ) {
                 return;
             }
 
@@ -318,10 +335,13 @@ export default function CreateReportPage({
         facility: ReportCreateFacilityOption | null,
     ) {
         if (!facility) {
+            abortControllerRef.current?.abort();
+            abortControllerRef.current = null;
             form.setData('facility_id', '');
             setDuplicates([]);
             setDuplicatesStatus('idle');
             setDuplicatesError(null);
+            setWatchError(null);
             setAllowNewReport(false);
 
             return;
@@ -331,6 +351,7 @@ export default function CreateReportPage({
             facility.building_id ? String(facility.building_id) : '',
         );
         setSelectedRoomId(String(facility.room_id));
+        setWatchError(null);
         setAllowNewReport(false);
 
         const nextAutoLocation = facility.location_label;
@@ -446,6 +467,7 @@ export default function CreateReportPage({
             return;
         }
 
+        setWatchError(null);
         setWatchingReportId(reportId);
 
         router.post(
@@ -455,12 +477,23 @@ export default function CreateReportPage({
                 preserveScroll: true,
                 preserveState: true,
                 onSuccess: () => {
+                    setWatchError(null);
                     setDuplicates((previous) =>
                         previous.map((item) =>
                             item.id === reportId
                                 ? { ...item, is_watching: true }
                                 : item,
                         ),
+                    );
+
+                    if (form.data.facility_id !== '') {
+                        void fetchActiveDuplicates(form.data.facility_id);
+                    }
+                },
+                onError: (errors) => {
+                    setWatchError(
+                        errors.report ??
+                            'Gagal memperbarui status pantauan laporan.',
                     );
 
                     if (form.data.facility_id !== '') {
@@ -479,18 +512,30 @@ export default function CreateReportPage({
             return;
         }
 
+        setWatchError(null);
         setWatchingReportId(reportId);
 
         router.delete(`/reports/${reportId}/watch`, {
             preserveScroll: true,
             preserveState: true,
             onSuccess: () => {
+                setWatchError(null);
                 setDuplicates((previous) =>
                     previous.map((item) =>
                         item.id === reportId
                             ? { ...item, is_watching: false }
                             : item,
                     ),
+                );
+
+                if (form.data.facility_id !== '') {
+                    void fetchActiveDuplicates(form.data.facility_id);
+                }
+            },
+            onError: (errors) => {
+                setWatchError(
+                    errors.report ??
+                        'Gagal memperbarui status pantauan laporan.',
                 );
 
                 if (form.data.facility_id !== '') {
@@ -692,9 +737,8 @@ export default function CreateReportPage({
                                 <div className="rounded-[16px] border border-[#dce6e9] bg-[#f8fbfc] p-3">
                                     <div className="mb-2 flex items-center justify-between gap-2">
                                         <span className="text-[11.5px] font-medium text-[#475d64] tabular-nums">
-                                            {filteredFacilities.length}{' '}
-                                            fasilitas cocok dengan "
-                                            {facilitySearch}"
+                                            {searchFacilities.length} fasilitas
+                                            cocok dengan "{facilitySearch}"
                                         </span>
                                         <button
                                             type="button"
@@ -707,14 +751,14 @@ export default function CreateReportPage({
                                         </button>
                                     </div>
 
-                                    {filteredFacilities.length === 0 ? (
+                                    {searchFacilities.length === 0 ? (
                                         <p className="py-3 text-center text-[12.5px] text-[#566b72]">
                                             Tidak ada fasilitas yang cocok
                                             dengan "{facilitySearch}".
                                         </p>
                                     ) : (
                                         <ul className="max-h-52 space-y-1.5 overflow-y-auto pr-1">
-                                            {filteredFacilities.map(
+                                            {searchFacilities.map(
                                                 (facility) => {
                                                     const isSelected =
                                                         String(facility.id) ===
@@ -854,7 +898,7 @@ export default function CreateReportPage({
                                     <option value="">
                                         Pilih fasilitas yang rusak...
                                     </option>
-                                    {filteredFacilities.map((facility) => (
+                                    {dropdownFacilities.map((facility) => (
                                         <option
                                             key={facility.id}
                                             value={String(facility.id)}
@@ -947,20 +991,35 @@ export default function CreateReportPage({
 
                             {duplicatesStatus === 'ready' &&
                             duplicates.length === 0 ? (
-                                <div
-                                    role="status"
-                                    aria-live="polite"
-                                    className="flex items-center gap-2.5 rounded-[14px] border border-[#bbf7d0] bg-[#f0fdf4] px-3.5 py-2.5 text-[12.5px] text-[#166534]"
-                                >
-                                    <CheckCircle2
-                                        aria-hidden="true"
-                                        className="h-4 w-4 shrink-0 text-[#16a34a]"
-                                    />
-                                    <span>
-                                        Belum ada laporan aktif pada fasilitas
-                                        ini. Anda dapat langsung mengirim tiket
-                                        baru.
-                                    </span>
+                                <div className="space-y-2.5">
+                                    {watchError ? (
+                                        <div
+                                            role="alert"
+                                            className="flex items-start gap-2.5 rounded-[14px] border border-[#fecaca] bg-[#fef2f2] px-3.5 py-2.5 text-[12.5px] font-medium text-[#991b1b]"
+                                        >
+                                            <AlertTriangle
+                                                aria-hidden="true"
+                                                className="mt-0.5 h-4 w-4 shrink-0 text-[#dc2626]"
+                                            />
+                                            <span>{watchError}</span>
+                                        </div>
+                                    ) : null}
+
+                                    <div
+                                        role="status"
+                                        aria-live="polite"
+                                        className="flex items-center gap-2.5 rounded-[14px] border border-[#bbf7d0] bg-[#f0fdf4] px-3.5 py-2.5 text-[12.5px] text-[#166534]"
+                                    >
+                                        <CheckCircle2
+                                            aria-hidden="true"
+                                            className="h-4 w-4 shrink-0 text-[#16a34a]"
+                                        />
+                                        <span>
+                                            Belum ada laporan aktif pada
+                                            fasilitas ini. Anda dapat langsung
+                                            mengirim tiket baru.
+                                        </span>
+                                    </div>
                                 </div>
                             ) : null}
 
@@ -971,6 +1030,18 @@ export default function CreateReportPage({
                                     aria-live="polite"
                                     className="rounded-[18px] border border-[#f59e0b]/45 bg-[#fffbeb] p-4"
                                 >
+                                    {watchError ? (
+                                        <div
+                                            role="alert"
+                                            className="mb-3 flex items-start gap-2.5 rounded-[12px] border border-[#fecaca] bg-[#fef2f2] px-3 py-2.5 text-[12.5px] font-medium text-[#991b1b]"
+                                        >
+                                            <AlertTriangle
+                                                aria-hidden="true"
+                                                className="mt-0.5 h-4 w-4 shrink-0 text-[#dc2626]"
+                                            />
+                                            <span>{watchError}</span>
+                                        </div>
+                                    ) : null}
                                     <div className="flex flex-wrap items-start justify-between gap-3">
                                         <div className="flex min-w-0 items-start gap-2.5">
                                             <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-[#fef3c7] text-[#b45309]">
