@@ -10,6 +10,8 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FacilityDirectoryController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\QrResolveController;
+use App\Http\Controllers\ReportController;
+use App\Http\Controllers\ReportWatcherController;
 use App\Models\Report;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -31,16 +33,21 @@ Route::middleware(['auth', 'active'])->group(function () {
 
     Route::get('/qr/{qr_token}', QrResolveController::class)->name('qr.resolve');
     Route::get('/facilities', [FacilityDirectoryController::class, 'index'])->name('facilities.index');
+    Route::get('/facilities/{facility}/active-reports', [ReportController::class, 'activeDuplicates'])
+        ->name('facilities.active-reports');
     Route::get('/facilities/{facility}', [FacilityDirectoryController::class, 'show'])->name('facilities.show');
 
-    // TODO(Task 5/6): replace placeholder with ReportController
-    Route::get('/reports/create', function () {
-        Gate::authorize('create', Report::class);
+    Route::middleware('role:pelapor,admin')->group(function () {
+        Route::get('/reports/create', [ReportController::class, 'create'])->name('reports.create');
+        Route::post('/reports', [ReportController::class, 'store'])->name('reports.store');
+    });
 
-        return response('Halaman buat laporan segera hadir.', 200);
-    })->name('reports.create');
+    Route::post('/reports/{report}/watch', [ReportWatcherController::class, 'store'])
+        ->name('reports.watch.store');
+    Route::delete('/reports/{report}/watch', [ReportWatcherController::class, 'destroy'])
+        ->name('reports.watch.destroy');
 
-    // TODO(Task 5/6): replace placeholder with ReportController
+    // TODO(Task 6): replace placeholder with ReportController
     Route::get('/reports/{report}', function (Report $report) {
         Gate::authorize('view', $report);
 

@@ -429,3 +429,60 @@ export type FacilityShowProps = {
     facility: DirectoryFacilityItem;
     activeReports: FacilityActiveReportItem[];
 };
+
+export type ReportCreateRoomOption = {
+    id: number;
+    building_id: number;
+    name: string;
+    floor: string;
+    is_active: boolean;
+};
+
+export type ReportCreateFacilityOption = {
+    id: number;
+    asset_code: string;
+    name: string;
+    room_id: number;
+    building_id: number | null;
+    building_code: string;
+    building_name: string;
+    room_name: string;
+    room_floor: string;
+    location_label: string;
+    default_category_id: number | null;
+    default_category_name: string | null;
+    condition_status: FacilityCondition;
+    condition_label: string;
+};
+
+export type ReportPriorityOption = {
+    value: ReportPriority;
+    label: string;
+    sla_hours: number;
+};
+
+export type SafeDuplicateReportItem = {
+    id: number;
+    code: string;
+    status: ReportStatus;
+    status_label: string;
+    priority: ReportPriority;
+    priority_label: string;
+    category_name: string | null;
+    location_detail: string;
+    description_excerpt: string;
+    created_at_human: string | null;
+    assigned_technician_name: string | null;
+    is_watching: boolean;
+    is_owner: boolean;
+};
+
+export type ReportCreatePageProps = {
+    buildings: BuildingOption[];
+    rooms: ReportCreateRoomOption[];
+    facilities: ReportCreateFacilityOption[];
+    categories: FacilityCategoryOption[];
+    priorities: ReportPriorityOption[];
+    preselectedFacilityId: number | null;
+    activeDuplicates: SafeDuplicateReportItem[];
+};
