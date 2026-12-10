@@ -1,34 +1,46 @@
+@php
+    $componentName = (string) ($page['component'] ?? '');
+    $isRuangRawatPage = str_starts_with($componentName, 'dashboard/') || str_starts_with($componentName, 'profile/');
+@endphp
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" @class(['dark' => ($appearance ?? 'system') == 'dark'])>
+<html lang="id" @class(['dark' => ! $isRuangRawatPage && ($appearance ?? 'system') == 'dark'])>
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
 
-        {{-- Inline script to detect system dark mode preference and apply it immediately --}}
-        <script>
-            (function() {
-                const appearance = '{{ $appearance ?? "system" }}';
+        @if (! $isRuangRawatPage)
+            {{-- Inline script to detect system dark mode preference on legacy starter pages --}}
+            <script>
+                (function() {
+                    const appearance = '{{ $appearance ?? "system" }}';
 
-                if (appearance === 'system') {
-                    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+                    if (appearance === 'system') {
+                        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
 
-                    if (prefersDark) {
-                        document.documentElement.classList.add('dark');
+                        if (prefersDark) {
+                            document.documentElement.classList.add('dark');
+                        }
                     }
+                })();
+            </script>
+
+            <style>
+                html {
+                    background-color: oklch(1 0 0);
                 }
-            })();
-        </script>
 
-        {{-- Inline style to set the HTML background color based on our theme in app.css --}}
-        <style>
-            html {
-                background-color: oklch(1 0 0);
-            }
-
-            html.dark {
-                background-color: oklch(0.145 0 0);
-            }
-        </style>
+                html.dark {
+                    background-color: oklch(0.145 0 0);
+                }
+            </style>
+        @else
+            <style>
+                html {
+                    background-color: #f3f6f7;
+                    color-scheme: light;
+                }
+            </style>
+        @endif
 
         <link rel="icon" href="/favicon.ico" sizes="any">
         <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -39,7 +51,7 @@
         @viteReactRefresh
         @vite(['resources/css/app.css', 'resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])
         <x-inertia::head>
-            <title>{{ config('app.name', 'Laravel') }}</title>
+            <title>{{ config('app.name', 'RuangRawat') }}</title>
         </x-inertia::head>
     </head>
     <body class="font-sans antialiased">
