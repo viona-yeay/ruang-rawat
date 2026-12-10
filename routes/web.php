@@ -8,10 +8,14 @@ use App\Http\Controllers\Admin\TechnicianController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FacilityDirectoryController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\QrResolveController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\ReportFieldActionController;
+use App\Http\Controllers\ReportTriageController;
 use App\Http\Controllers\ReportWatcherController;
+use App\Http\Controllers\TechnicianTaskController;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -48,8 +52,48 @@ Route::middleware(['auth', 'active'])->group(function () {
         ->name('reports.watch.destroy');
     Route::post('/reports/{report}/cancel', [ReportController::class, 'cancel'])
         ->name('reports.cancel');
+
+    Route::middleware('role:admin')->group(function () {
+        Route::post('/reports/{report}/assign', [ReportTriageController::class, 'assign'])
+            ->name('reports.assign');
+        Route::patch('/reports/{report}/priority', [ReportTriageController::class, 'updatePriority'])
+            ->name('reports.priority');
+        Route::post('/reports/{report}/reject', [ReportTriageController::class, 'reject'])
+            ->name('reports.reject');
+        Route::post('/reports/{report}/dismiss-invalid-flag', [ReportTriageController::class, 'dismissInvalidFlag'])
+            ->name('reports.dismiss-invalid-flag');
+        Route::post('/reports/{report}/confirm', [ReportTriageController::class, 'confirm'])
+            ->name('reports.confirm');
+        Route::post('/reports/{report}/request-revision', [ReportTriageController::class, 'requestRevision'])
+            ->name('reports.request-revision');
+    });
+
+    Route::middleware('role:teknisi')->group(function () {
+        Route::get('/technician/tasks', [TechnicianTaskController::class, 'tasks'])
+            ->name('technician.tasks');
+        Route::get('/technician/history', [TechnicianTaskController::class, 'history'])
+            ->name('technician.history');
+        Route::post('/reports/{report}/start', [ReportFieldActionController::class, 'start'])
+            ->name('reports.start');
+        Route::post('/reports/{report}/pause', [ReportFieldActionController::class, 'pause'])
+            ->name('reports.pause');
+        Route::post('/reports/{report}/resume', [ReportFieldActionController::class, 'resume'])
+            ->name('reports.resume');
+        Route::post('/reports/{report}/flag-invalid', [ReportFieldActionController::class, 'flagInvalid'])
+            ->name('reports.flag-invalid');
+        Route::post('/reports/{report}/submit-completion', [ReportFieldActionController::class, 'submitCompletion'])
+            ->name('reports.submit-completion');
+    });
+
     Route::get('/reports/{report}', [ReportController::class, 'show'])
         ->name('reports.show');
+
+    Route::get('/notifications', [NotificationController::class, 'index'])
+        ->name('notifications.index');
+    Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead'])
+        ->name('notifications.read-all');
+    Route::post('/notifications/{id}/read', [NotificationController::class, 'markRead'])
+        ->name('notifications.read');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');

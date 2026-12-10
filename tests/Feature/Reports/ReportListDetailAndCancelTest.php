@@ -46,12 +46,12 @@ test('guests and deactivated users cannot access report queues, detail, or cance
         ->assertSessionHas('error', 'Akun Anda sedang dinonaktifkan. Hubungi Admin Sarpras.');
 });
 
-test('teknisi hitting reports index is redirected cleanly to dashboard', function () {
+test('teknisi hitting reports index is redirected cleanly to technician tasks', function () {
     $teknisi = User::factory()->teknisi()->create();
 
     $this->actingAs($teknisi)
         ->get('/reports')
-        ->assertRedirect(route('dashboard'));
+        ->assertRedirect(route('technician.tasks'));
 });
 
 test('pelapor sees paginated own and watched reports with search, filters, counts, and masked reporter pii on watched tab', function () {

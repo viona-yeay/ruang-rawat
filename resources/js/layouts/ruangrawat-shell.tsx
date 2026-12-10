@@ -1,17 +1,25 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     Bell,
+    CheckCheck,
     ChevronDown,
     Home,
     LogOut,
+    Radio,
     Search,
     UserRound,
+    X,
 } from 'lucide-react';
 import type { FormEvent, ReactNode } from 'react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { ToastBanner } from '@/components/ruangrawat/toast-banner';
+import { getEcho } from '@/lib/echo';
 import { cn } from '@/lib/utils';
-import type { SharedPageProps, UserRole } from '@/types/ruangrawat';
+import type {
+    NotificationPreviewItem,
+    SharedPageProps,
+    UserRole,
+} from '@/types/ruangrawat';
 
 type NavItem = {
     label: string;
@@ -136,6 +144,23 @@ type RuangRawatShellProps = {
     children: ReactNode;
 };
 
+type RealtimeEventPayload = {
+    report_id?: number;
+    report_code?: string;
+    action?: string;
+    title?: string;
+    message?: string;
+    url?: string;
+    occurred_at?: string;
+};
+
+type LiveNotice = {
+    key: string;
+    title: string;
+    message: string;
+    url: string;
+};
+
 export function RuangRawatShell({
     title,
     headerSearchPlaceholder = 'Cari laporan, fasilitas, teknisi...',
@@ -143,7 +168,8 @@ export function RuangRawatShell({
     children,
 }: RuangRawatShellProps) {
     const page = usePage<SharedPageProps>();
-    const { auth, unreadNotificationsCount } = page.props;
+    const { auth, unreadNotificationsCount, recentNotifications } = page.props;
+    const notificationItems = recentNotifications ?? [];
     const user = auth.user;
     const rawPathname = page.url.split(/[?#]/)[0] || '/dashboard';
     const currentPath =
@@ -154,11 +180,16 @@ export function RuangRawatShell({
     const [searchQuery, setSearchQuery] = useState('');
     const [notificationsOpen, setNotificationsOpen] = useState(false);
     const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+    const [markingAllRead, setMarkingAllRead] = useState(false);
+    const [liveNotice, setLiveNotice] = useState<LiveNotice | null>(null);
 
     const searchInputId = useId();
     const mobileSearchInputId = useId();
     const notificationsRef = useRef<HTMLDivElement>(null);
     const profileMenuRef = useRef<HTMLDivElement>(null);
+    const lastRealtimeKeyRef = useRef<string | null>(null);
+    const reloadTimerRef = useRef<number | null>(null);
+    const noticeTimerRef = useRef<number | null>(null);
 
     const role: UserRole = user?.role ?? 'pelapor';
     const navItems = ROLE_NAV_ITEMS[role];
@@ -207,6 +238,159 @@ export function RuangRawatShell({
             document.removeEventListener('mousedown', handleClickOutside);
         };
     }, []);
+
+    useEffect(() => {
+        if (!user?.id) {
+            return;
+        }
+
+        const echoInstance = getEcho();
+
+        if (!echoInstance) {
+            return;
+        }
+
+        const userChannelName = `App.Models.User.${user.id}`;
+        const adminChannelName = 'admin.reports';
+        const isAdminUser = user.role === 'admin';
+
+        function scheduleReload() {
+            if (reloadTimerRef.current !== null) {
+                window.clearTimeout(reloadTimerRef.current);
+            }
+
+            reloadTimerRef.current = window.setTimeout(() => {
+                reloadTimerRef.current = null;
+                router.reload();
+            }, 350);
+        }
+
+        function handleRealtimeEvent(
+            payload: RealtimeEventPayload,
+            fallbackTitle = 'Pembaruan Real-Time',
+        ) {
+            const reportId =
+                typeof payload.report_id === 'number' ? payload.report_id : 0;
+            const action =
+                typeof payload.action === 'string' ? payload.action : 'update';
+            const occurredAt =
+                typeof payload.occurred_at === 'string'
+                    ? payload.occurred_at
+                    : '';
+            const eventKey = `${reportId}:${action}:${occurredAt}:${payload.message ?? ''}`;
+
+            if (lastRealtimeKeyRef.current !== eventKey) {
+                lastRealtimeKeyRef.current = eventKey;
+
+                if (
+                    typeof payload.message === 'string' &&
+                    payload.message !== ''
+                ) {
+                    setLiveNotice({
+                        key: eventKey,
+                        title:
+                            typeof payload.title === 'string' &&
+                            payload.title !== ''
+                                ? payload.title
+                                : fallbackTitle,
+                        message: payload.message,
+                        url:
+                            typeof payload.url === 'string' &&
+                            payload.url !== ''
+                                ? payload.url
+                                : reportId > 0
+                                  ? `/reports/${reportId}`
+                                  : '/notifications',
+                    });
+
+                    if (noticeTimerRef.current !== null) {
+                        window.clearTimeout(noticeTimerRef.current);
+                    }
+
+                    noticeTimerRef.current = window.setTimeout(() => {
+                        noticeTimerRef.current = null;
+                        setLiveNotice(null);
+                    }, 6500);
+                }
+            }
+
+            scheduleReload();
+        }
+
+        const userChannel = echoInstance.private(userChannelName);
+        userChannel.listen(
+            '.report.updated',
+            (payload: RealtimeEventPayload) => {
+                handleRealtimeEvent(payload);
+            },
+        );
+        userChannel.notification((payload: RealtimeEventPayload) => {
+            handleRealtimeEvent(payload, 'Notifikasi Baru');
+        });
+
+        if (isAdminUser) {
+            echoInstance
+                .private(adminChannelName)
+                .listen('.report.updated', (payload: RealtimeEventPayload) => {
+                    handleRealtimeEvent(payload, 'Antrean Kampus Diperbarui');
+                });
+        }
+
+        return () => {
+            if (reloadTimerRef.current !== null) {
+                window.clearTimeout(reloadTimerRef.current);
+                reloadTimerRef.current = null;
+            }
+
+            if (noticeTimerRef.current !== null) {
+                window.clearTimeout(noticeTimerRef.current);
+                noticeTimerRef.current = null;
+            }
+
+            echoInstance.leave(userChannelName);
+
+            if (isAdminUser) {
+                echoInstance.leave(adminChannelName);
+            }
+        };
+    }, [user?.id, user?.role]);
+
+    function handleNotificationClick(item: NotificationPreviewItem) {
+        setNotificationsOpen(false);
+
+        if (item.is_read) {
+            router.visit(item.url);
+
+            return;
+        }
+
+        router.post(
+            `/notifications/${item.id}/read`,
+            {},
+            {
+                preserveScroll: true,
+                onFinish: () => {
+                    router.visit(item.url);
+                },
+            },
+        );
+    }
+
+    function handleMarkAllNotificationsRead() {
+        if (markingAllRead || unreadNotificationsCount <= 0) {
+            return;
+        }
+
+        setMarkingAllRead(true);
+        router.post(
+            '/notifications/read-all',
+            {},
+            {
+                preserveScroll: true,
+                onFinish: () => setMarkingAllRead(false),
+            },
+        );
+    }
 
     function handleSearchChange(value: string) {
         setSearchQuery(value);
@@ -379,40 +563,98 @@ export function RuangRawatShell({
                                     <div
                                         role="dialog"
                                         aria-label="Ringkasan notifikasi"
-                                        className="absolute right-0 z-40 mt-2 w-72 rounded-[18px] border border-white/85 bg-white p-4 text-[#17252c] shadow-[0_16px_40px_rgba(12,35,42,0.2)] sm:w-80"
+                                        className="absolute right-0 z-40 mt-2 w-80 rounded-[20px] border border-white/85 bg-white p-4 text-[#17252c] shadow-[0_16px_40px_rgba(12,35,42,0.22)] sm:w-96"
                                     >
-                                        <div className="flex items-center justify-between border-b border-[#edf2f4] pb-2.5">
-                                            <span className="text-[13.5px] font-medium text-[#17252c]">
-                                                Notifikasi
-                                            </span>
-                                            <span className="rounded-full bg-[#eaf6f6] px-2.5 py-0.5 text-[10.5px] font-medium text-[#176c74] tabular-nums">
-                                                {unreadNotificationsCount} baru
-                                            </span>
-                                        </div>
+                                        <div className="flex items-center justify-between gap-2 border-b border-[#edf2f4] pb-2.5">
+                                            <div className="flex items-center gap-2">
+                                                <span className="text-[13.5px] font-semibold text-[#17252c]">
+                                                    Notifikasi
+                                                </span>
+                                                <span className="rounded-full bg-[#eaf6f6] px-2.5 py-0.5 text-[10.5px] font-medium text-[#176c74] tabular-nums">
+                                                    {unreadNotificationsCount}{' '}
+                                                    baru
+                                                </span>
+                                            </div>
 
-                                        <div className="py-3 text-[12px] leading-relaxed text-[#566b72]">
                                             {unreadNotificationsCount > 0 ? (
-                                                <p>
-                                                    Anda memiliki{' '}
-                                                    <strong className="font-medium text-[#17252c]">
-                                                        {
-                                                            unreadNotificationsCount
-                                                        }
-                                                    </strong>{' '}
-                                                    pembaruan laporan yang belum
-                                                    dibaca.
-                                                </p>
-                                            ) : (
-                                                <p>
-                                                    Semua notifikasi sudah
-                                                    dibaca. Perubahan status
-                                                    laporan akan muncul otomatis
-                                                    di sini.
-                                                </p>
-                                            )}
+                                                <button
+                                                    type="button"
+                                                    disabled={markingAllRead}
+                                                    onClick={
+                                                        handleMarkAllNotificationsRead
+                                                    }
+                                                    className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium text-[#176c74] transition-colors hover:bg-[#eaf6f6] disabled:opacity-60"
+                                                >
+                                                    <CheckCheck
+                                                        aria-hidden="true"
+                                                        className="h-3.5 w-3.5"
+                                                    />
+                                                    <span>Tandai Dibaca</span>
+                                                </button>
+                                            ) : null}
                                         </div>
 
-                                        <div className="flex items-center justify-between border-t border-[#edf2f4] pt-2.5">
+                                        {notificationItems.length === 0 ? (
+                                            <div className="py-5 text-center text-[12px] leading-relaxed text-[#566b72]">
+                                                Belum ada riwayat notifikasi.
+                                                Perubahan status laporan akan
+                                                muncul otomatis di sini.
+                                            </div>
+                                        ) : (
+                                            <ul className="mt-2 max-h-80 space-y-1.5 overflow-y-auto pr-0.5">
+                                                {notificationItems.map(
+                                                    (item) => (
+                                                        <li key={item.id}>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() =>
+                                                                    handleNotificationClick(
+                                                                        item,
+                                                                    )
+                                                                }
+                                                                className={cn(
+                                                                    'flex w-full items-start gap-2.5 rounded-[14px] px-3 py-2.5 text-left transition-colors focus-visible:ring-2 focus-visible:ring-[#17878f] focus-visible:outline-none',
+                                                                    item.is_read
+                                                                        ? 'bg-white hover:bg-[#f5f8f9]'
+                                                                        : 'bg-[#f2f9fa] hover:bg-[#e6f4f5]',
+                                                                )}
+                                                            >
+                                                                <span
+                                                                    aria-hidden="true"
+                                                                    className={cn(
+                                                                        'mt-1.5 h-2 w-2 shrink-0 rounded-full',
+                                                                        item.is_read
+                                                                            ? 'bg-[#cbd5e1]'
+                                                                            : 'bg-[#17878f]',
+                                                                    )}
+                                                                />
+                                                                <span className="min-w-0 flex-1">
+                                                                    <span className="block truncate text-[12.5px] font-medium text-[#17252c]">
+                                                                        {
+                                                                            item.title
+                                                                        }
+                                                                    </span>
+                                                                    <span className="mt-0.5 line-clamp-2 block text-[11.5px] leading-relaxed text-[#566b72]">
+                                                                        {
+                                                                            item.message
+                                                                        }
+                                                                    </span>
+                                                                    {item.created_at_human ? (
+                                                                        <span className="mt-1 block text-[10.5px] text-[#7e9096]">
+                                                                            {
+                                                                                item.created_at_human
+                                                                            }
+                                                                        </span>
+                                                                    ) : null}
+                                                                </span>
+                                                            </button>
+                                                        </li>
+                                                    ),
+                                                )}
+                                            </ul>
+                                        )}
+
+                                        <div className="mt-2 flex items-center justify-between border-t border-[#edf2f4] pt-2.5">
                                             <Link
                                                 href="/notifications"
                                                 onClick={() =>
@@ -554,6 +796,45 @@ export function RuangRawatShell({
                     </header>
 
                     <main id="main-content" className="mt-6">
+                        {liveNotice ? (
+                            <div
+                                role="status"
+                                aria-live="polite"
+                                className="mb-4 flex items-center justify-between gap-3 rounded-[16px] border border-[#bfe0e4] bg-white/95 px-4 py-3 text-[13px] text-[#17252c] shadow-[0_8px_24px_rgba(12,35,42,0.14)] backdrop-blur-md"
+                            >
+                                <Link
+                                    href={liveNotice.url}
+                                    onClick={() => setLiveNotice(null)}
+                                    className="flex min-w-0 flex-1 items-center gap-2.5"
+                                >
+                                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#eaf6f6] text-[#176c74]">
+                                        <Radio
+                                            aria-hidden="true"
+                                            className="h-4 w-4"
+                                        />
+                                    </span>
+                                    <span className="min-w-0">
+                                        <span className="block text-[11.5px] font-semibold text-[#176c74]">
+                                            {liveNotice.title}
+                                        </span>
+                                        <span className="block truncate font-medium text-[#17252c]">
+                                            {liveNotice.message}
+                                        </span>
+                                    </span>
+                                </Link>
+                                <button
+                                    type="button"
+                                    onClick={() => setLiveNotice(null)}
+                                    aria-label="Tutup pemberitahuan langsung"
+                                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[#566b72] transition-colors hover:bg-[#edf2f4]"
+                                >
+                                    <X
+                                        aria-hidden="true"
+                                        className="h-3.5 w-3.5"
+                                    />
+                                </button>
+                            </div>
+                        ) : null}
                         <ToastBanner />
                         {children}
                     </main>

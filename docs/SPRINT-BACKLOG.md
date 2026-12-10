@@ -146,14 +146,14 @@
 
 ### Sprint 2 — Penugasan Teknisi, Eksekusi Lapangan & Real-Time Engine (Reverb)
 
-- [ ] **`S2-01` | State Machine & Domain Service Transisi Laporan (8 Status + Invalid Flag)**
+- [x] **`S2-01` | State Machine & Domain Service Transisi Laporan (8 Status + Invalid Flag)**
   - **Modul / Peran:** Backend Domain · **Prioritas:** `P0` · **Dependensi:** `S1-07`
   - **User Story:** Sebagai sistem, saya harus menjamin seluruh transisi 8 status laporan dan bendera temuan invalid hanya dilakukan oleh aktor yang sah sesuai aturan bisnis.
   - **Acceptance Criteria:**
     - `ReportTransitionService` memvalidasi seluruh transisi pada Bagian 3.2 Design Doc (termasuk `cancel`, `flag-invalid`, `dismiss-invalid-flag`, dan penolakan pasca-penugasan).
     - Transisi ilegal ditolak dengan HTTP `422`/`403`, setiap perubahan selalu memanggil `FacilityConditionService` dan menulis `report_logs`.
 
-- [ ] **`S2-02` | Admin Triage: Penugasan Teknisi, Ubah Prioritas, Penolakan Pasca-Penugasan & Dismiss Flag**
+- [x] **`S2-02` | Admin Triage: Penugasan Teknisi, Ubah Prioritas, Penolakan Pasca-Penugasan & Dismiss Flag**
   - **Modul / Peran:** Admin · **Prioritas:** `P0` · **Dependensi:** `S1-03`, `S2-01`
   - **User Story:** Sebagai Admin, saya ingin meninjau laporan masuk, menugaskan teknisi berdasarkan spesialisasi dan beban kerja, serta menindaklanjuti laporan tidak valid meski sudah ditugaskan.
   - **Acceptance Criteria:**
@@ -161,21 +161,21 @@
     - Picker teknisi menampilkan *Nama · Spesialisasi · Jumlah Tugas Aktif*.
     - Mengubah prioritas menghitung ulang `sla_due_at` dari `now()`; menolak laporan (`reject`) berlaku untuk `menunggu`, `ditugaskan`, `dalam_perbaikan`, dan `tertunda` dengan alasan wajib min. 10 karakter; jika ada bendera invalid dari teknisi, Admin dapat memilih **Tolak Laporan** atau **Abaikan Temuan & Lanjutkan Kerja**.
 
-- [ ] **`S2-03` | Workspace Teknisi ("Tugas Saya", Aksi Lapangan Mobile & Temuan Tidak Valid)**
+- [x] **`S2-03` | Workspace Teknisi ("Tugas Saya", Aksi Lapangan Mobile & Temuan Tidak Valid)**
   - **Modul / Peran:** Teknisi · **Prioritas:** `P0` · **Dependensi:** `S2-01`, `S2-02`
   - **User Story:** Sebagai Teknisi, saya ingin mengelola antrean tugas saya dari ponsel, memulai perbaikan langsung, mencatat kendala atau temuan laporan palsu, dan mengirim bukti selesai.
   - **Acceptance Criteria:**
     - `/technician/tasks` hanya menampilkan tugas milik teknisi aktif, terurut prioritas tertinggi & `sla_due_at` terdekat.
     - Pada detail laporan mobile-first: teknisi dapat menekan **Mulai Perbaikan** (`dalam_perbaikan`), **Tandai Tertunda** (`tertunda` + catatan wajib), **Lanjutkan Perbaikan**, **Laporkan Tidak Valid / Duplikat** (`flag-invalid` dengan alasan min 10 karakter + 0–3 foto `inspection` opsional), dan **Ajukan Selesai** (`menunggu_konfirmasi` + wajib 1–3 foto `after` via kamera `capture="environment"` + catatan perbaikan wajib).
 
-- [ ] **`S2-04` | Verifikasi Akhir Admin (`Konfirmasi Selesai` & `Minta Perbaikan Ulang`)**
+- [x] **`S2-04` | Verifikasi Akhir Admin (`Konfirmasi Selesai` & `Minta Perbaikan Ulang`)**
   - **Modul / Peran:** Admin · **Prioritas:** `P0` · **Dependensi:** `S2-03`
   - **User Story:** Sebagai Admin, saya ingin memeriksa foto bukti perbaikan sebelum menutup laporan agar mutu perbaikan di kampus terjamin.
   - **Acceptance Criteria:**
     - Panel perbandingan foto *Before* & *After* tampil pada laporan berstatus `menunggu_konfirmasi`.
     - Tombol **Konfirmasi Selesai** menutup status menjadi `selesai` (`resolved_at = now()`) dan memulihkan kondisi fasilitas; tombol **Minta Perbaikan Ulang** wajib catatan revisi min. 10 karakter, mengosongkan `submitted_at`, mengembalikan ke `dalam_perbaikan`, dan menampilkan banner peringatan di layar Teknisi.
 
-- [ ] **`S2-05` | Real-Time Broadcasting via Laravel Reverb & Laravel Echo**
+- [x] **`S2-05` | Real-Time Broadcasting via Laravel Reverb & Laravel Echo**
   - **Modul / Peran:** Real-Time Engine · **Prioritas:** `P0` · **Dependensi:** `S2-02`, `S2-03`, `S2-04`
   - **User Story:** Sebagai Pelapor, Admin, dan Teknisi, saya ingin melihat pembaruan status, nama teknisi, dan timeline muncul otomatis di layar tanpa perlu menekan tombol refresh.
   - **Acceptance Criteria:**
@@ -183,14 +183,14 @@
     - Event menggunakan `ShouldBroadcastNow`; layar Pelapor langsung menampilkan nama teknisi & status terbaru begitu Admin menugaskan maupun saat Teknisi menekan *Mulai Perbaikan*, *Tertunda*, *Ajukan Selesai*, hingga *Selesai*.
     - Indikator `Live · Terhubung` / `Menyambung ulang...` akurat mengikuti state koneksi Echo.
 
-- [ ] **`S2-06` | Notifikasi Persisten, Lonceng Topbar & Toast Real-Time**
+- [x] **`S2-06` | Notifikasi Persisten, Lonceng Topbar & Toast Real-Time**
   - **Modul / Peran:** Shared (Semua Peran) · **Prioritas:** `P0` · **Dependensi:** `S2-05`
   - **User Story:** Sebagai pengguna, saya ingin menerima notifikasi toast saat aktif dan riwayat notifikasi di lonceng topbar meskipun saya sempat offline.
   - **Acceptance Criteria:**
     - Seluruh kejadian penting tersimpan ke tabel `notifications`; badge jumlah belum dibaca di lonceng topbar bertambah/berkurang seketika.
     - Popover lonceng & halaman `/notifications` mendukung tandai sudah dibaca satuan dan tandai semua dibaca.
 
-- [ ] **`S2-07` | Automated Feature & Broadcast Tests Alur End-to-End**
+- [ ] **`S2-07` | Automated Feature & Broadcast Tests Alur End-to-End** *(Dilewati sementara atas permintaan user untuk percepat eksekusi fitur)*
   - **Modul / Peran:** QA / Testing · **Prioritas:** `P0` · **Dependensi:** `S2-01`..`S2-06`
   - **User Story:** Sebagai tim pengembang, saya ingin seluruh alur perpindahan status dan penyiaran event teruji otomatis agar bebas bug otorisasi.
   - **Acceptance Criteria:**

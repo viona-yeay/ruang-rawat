@@ -20,6 +20,7 @@ use App\Models\Room;
 use App\Models\User;
 use App\Services\FacilityConditionService;
 use App\Services\ReportCodeGenerator;
+use App\Services\ReportTransitionService;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -59,7 +60,7 @@ class ReportController extends Controller
         abort_unless($user instanceof User && $user->isActive(), 403);
 
         if ($user->hasRole(UserRole::Teknisi)) {
-            return redirect()->route('dashboard');
+            return redirect()->route('technician.tasks');
         }
 
         if ($user->hasRole(UserRole::Admin)) {
@@ -216,6 +217,7 @@ class ReportController extends Controller
         StoreReportRequest $request,
         ReportCodeGenerator $codeGenerator,
         FacilityConditionService $conditionService,
+        ReportTransitionService $transitionService,
     ): RedirectResponse {
         Gate::authorize('create', Report::class);
 
@@ -314,6 +316,8 @@ class ReportController extends Controller
 
             throw $exception;
         }
+
+        $transitionService->notifyReportCreated($report, $user);
 
         return redirect()
             ->route('reports.show', $report)
@@ -420,6 +424,57 @@ class ReportController extends Controller
             && $isFacilityActive;
         $canUnwatch = $user->hasRole(UserRole::Pelapor) && $isWatching;
 
+        $isAdmin = $user->hasRole(UserRole::Admin);
+        $isAssignedTechnician = $user->hasRole(UserRole::Teknisi)
+            && $report->assigned_technician_id === $user->id;
+
+        /** @var ReportLog|null $latestRevisionLog */
+        $latestRevisionLog = $report->logs
+            ->where('action', ReportLogAction::RevisionRequested)
+            ->sortByDesc('id')
+            ->first();
+
+        $latestRevisionNote = $status === ReportStatus::DalamPerbaikan
+            && $report->submitted_at === null
+            && $latestRevisionLog instanceof ReportLog
+            ? $latestRevisionLog->note
+            : null;
+
+        $adminTriage = null;
+
+        if ($isAdmin) {
+            $activeTechnicianStatuses = [
+                ReportStatus::Ditugaskan->value,
+                ReportStatus::DalamPerbaikan->value,
+                ReportStatus::Tertunda->value,
+                ReportStatus::MenungguKonfirmasi->value,
+            ];
+
+            $triageTechnicians = User::query()
+                ->where('role', UserRole::Teknisi->value)
+                ->where('is_active', true)
+                ->withCount([
+                    'assignedReports as active_tasks_count' => fn (Builder $taskQuery): Builder => $taskQuery
+                        ->whereIn('status', $activeTechnicianStatuses),
+                ])
+                ->orderBy('active_tasks_count')
+                ->orderBy('name')
+                ->get(['id', 'name', 'specialty'])
+                ->map(fn (User $tech): array => [
+                    'id' => $tech->id,
+                    'name' => $tech->name,
+                    'specialty_label' => $tech->specialty?->label() ?? 'Umum',
+                    'active_tasks_count' => (int) ($tech->getAttribute('active_tasks_count') ?? 0),
+                ])
+                ->values()
+                ->all();
+
+            $adminTriage = [
+                'technicians' => $triageTechnicians,
+                'priorityOptions' => $this->priorityOptions(),
+            ];
+        }
+
         return Inertia::render('reports/show', [
             'report' => [
                 'id' => $report->id,
@@ -498,12 +553,41 @@ class ReportController extends Controller
             ],
             'photos' => $groupedPhotos,
             'logs' => $logs,
+            'latestRevisionNote' => $latestRevisionNote,
+            'adminTriage' => $adminTriage,
             'permissions' => [
                 'canCancel' => $canCancel,
                 'isWatching' => $isWatching,
                 'canWatch' => $canWatch,
                 'canUnwatch' => $canUnwatch,
                 'isMaskedWatcher' => $isMaskedWatcher,
+                'canAssign' => $isAdmin && $status === ReportStatus::Menunggu,
+                'canReassign' => $isAdmin && in_array($status, [
+                    ReportStatus::Ditugaskan,
+                    ReportStatus::DalamPerbaikan,
+                    ReportStatus::Tertunda,
+                ], true),
+                'canChangePriority' => $isAdmin && ! $status->isTerminal(),
+                'canReject' => $isAdmin && in_array($status, [
+                    ReportStatus::Menunggu,
+                    ReportStatus::Ditugaskan,
+                    ReportStatus::DalamPerbaikan,
+                    ReportStatus::Tertunda,
+                ], true),
+                'canDismissInvalidFlag' => $isAdmin
+                    && ! $status->isTerminal()
+                    && $report->invalid_flagged_at !== null,
+                'canConfirm' => $isAdmin && $status === ReportStatus::MenungguKonfirmasi,
+                'canRequestRevision' => $isAdmin && $status === ReportStatus::MenungguKonfirmasi,
+                'canStartWork' => $isAssignedTechnician && $status === ReportStatus::Ditugaskan,
+                'canPauseWork' => $isAssignedTechnician && $status === ReportStatus::DalamPerbaikan,
+                'canResumeWork' => $isAssignedTechnician && $status === ReportStatus::Tertunda,
+                'canFlagInvalid' => $isAssignedTechnician && in_array($status, [
+                    ReportStatus::Ditugaskan,
+                    ReportStatus::DalamPerbaikan,
+                    ReportStatus::Tertunda,
+                ], true),
+                'canSubmitCompletion' => $isAssignedTechnician && $status === ReportStatus::DalamPerbaikan,
             ],
         ]);
     }
@@ -512,6 +596,7 @@ class ReportController extends Controller
         Request $request,
         Report $report,
         FacilityConditionService $conditionService,
+        ReportTransitionService $transitionService,
     ): RedirectResponse {
         $user = $request->user();
 
@@ -542,7 +627,8 @@ class ReportController extends Controller
         $rawNote = isset($validated['note']) ? trim($validated['note']) : '';
         $note = $rawNote !== '' ? $rawNote : null;
 
-        DB::transaction(function () use ($report, $user, $note, $conditionService): void {
+        /** @var Report $cancelledReport */
+        $cancelledReport = DB::transaction(function () use ($report, $user, $note, $conditionService): Report {
             $lockedReport = Report::query()
                 ->with('facility')
                 ->whereKey($report->id)
@@ -574,7 +660,11 @@ class ReportController extends Controller
             if ($facility !== null) {
                 $conditionService->sync($facility);
             }
+
+            return $lockedReport;
         });
+
+        $transitionService->notifyReportCancelled($cancelledReport, $user);
 
         return redirect()
             ->route('reports.show', $report)
@@ -668,6 +758,7 @@ class ReportController extends Controller
         $technicianId = is_numeric($rawTechnicianId) && (int) $rawTechnicianId > 0 ? (int) $rawTechnicianId : null;
 
         $overdueOnly = $request->boolean('overdue');
+        $invalidFlaggedOnly = $request->boolean('invalid_flagged');
 
         $query = Report::query()
             ->with([
@@ -712,6 +803,11 @@ class ReportController extends Controller
                 ->where('sla_due_at', '<', now());
         }
 
+        if ($invalidFlaggedOnly) {
+            $query->whereIn('status', self::ACTIVE_STATUSES)
+                ->whereNotNull('invalid_flagged_at');
+        }
+
         $reports = $query
             ->orderByDesc('created_at')
             ->orderByDesc('id')
@@ -745,9 +841,21 @@ class ReportController extends Controller
             ])
             ->values();
 
+        $activeTechnicianStatuses = [
+            ReportStatus::Ditugaskan->value,
+            ReportStatus::DalamPerbaikan->value,
+            ReportStatus::Tertunda->value,
+            ReportStatus::MenungguKonfirmasi->value,
+        ];
+
         $technicians = User::query()
             ->where('role', UserRole::Teknisi->value)
+            ->withCount([
+                'assignedReports as active_tasks_count' => fn (Builder $taskQuery): Builder => $taskQuery
+                    ->whereIn('status', $activeTechnicianStatuses),
+            ])
             ->orderByDesc('is_active')
+            ->orderBy('active_tasks_count')
             ->orderBy('name')
             ->get(['id', 'name', 'specialty', 'is_active'])
             ->map(fn (User $tech): array => [
@@ -755,6 +863,7 @@ class ReportController extends Controller
                 'name' => $tech->name,
                 'specialty_label' => $tech->specialty?->label() ?? 'Umum',
                 'is_active' => $tech->is_active,
+                'active_tasks_count' => (int) ($tech->getAttribute('active_tasks_count') ?? 0),
             ])
             ->values();
 
@@ -768,6 +877,10 @@ class ReportController extends Controller
             } else {
                 $fallbackUser = User::query()
                     ->select(['id', 'name', 'specialty', 'is_active'])
+                    ->withCount([
+                        'assignedReports as active_tasks_count' => fn (Builder $taskQuery): Builder => $taskQuery
+                            ->whereIn('status', $activeTechnicianStatuses),
+                    ])
                     ->find($technicianId);
 
                 if ($fallbackUser instanceof User) {
@@ -776,6 +889,7 @@ class ReportController extends Controller
                         'name' => $fallbackUser->name,
                         'specialty_label' => $fallbackUser->specialty?->label() ?? 'Umum',
                         'is_active' => $fallbackUser->is_active,
+                        'active_tasks_count' => (int) ($fallbackUser->getAttribute('active_tasks_count') ?? 0),
                     ];
                 }
             }
@@ -793,6 +907,7 @@ class ReportController extends Controller
                 'category_id' => $categoryId !== null ? (string) $categoryId : '',
                 'technician_id' => $technicianId !== null ? (string) $technicianId : '',
                 'overdue' => $overdueOnly,
+                'invalid_flagged' => $invalidFlaggedOnly,
             ],
             'selectedTechnician' => $selectedTechnician,
             'buildings' => $buildings,
@@ -809,6 +924,7 @@ class ReportController extends Controller
                     ReportStatus::Tertunda->value,
                     ReportStatus::MenungguKonfirmasi->value,
                 ])->count(),
+                'pending_confirmation' => Report::query()->where('status', ReportStatus::MenungguKonfirmasi->value)->count(),
                 'overdue' => Report::query()
                     ->whereIn('status', self::ACTIVE_STATUSES)
                     ->whereNotNull('sla_due_at')

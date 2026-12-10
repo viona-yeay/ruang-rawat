@@ -40,12 +40,31 @@ export type FlashMessages = {
     error?: string | null;
 };
 
+export type NotificationPreviewItem = {
+    id: string;
+    title: string;
+    message: string;
+    url: string;
+    is_read: boolean;
+    created_at_human: string | null;
+};
+
+export type NotificationListItem = NotificationPreviewItem & {
+    report_id: number | null;
+    report_code: string | null;
+    action: string | null;
+    status: ReportStatus | null;
+    read_at: string | null;
+    created_at_label: string | null;
+};
+
 export type SharedPageProps = {
     name: string;
     auth: {
         user: AuthUser | null;
     };
     unreadNotificationsCount: number;
+    recentNotifications: NotificationPreviewItem[];
     flash: FlashMessages;
     sidebarOpen: boolean;
     [key: string]: unknown;
@@ -585,6 +604,14 @@ export type AdminReportTechnicianOption = {
     name: string;
     specialty_label: string;
     is_active: boolean;
+    active_tasks_count: number;
+};
+
+export type AdminTriageTechnicianOption = {
+    id: number;
+    name: string;
+    specialty_label: string;
+    active_tasks_count: number;
 };
 
 export type AdminReportsPageProps = {
@@ -597,6 +624,7 @@ export type AdminReportsPageProps = {
         category_id: string;
         technician_id: string;
         overdue: boolean;
+        invalid_flagged: boolean;
     };
     selectedTechnician: AdminReportTechnicianOption | null;
     buildings: BuildingOption[];
@@ -608,6 +636,7 @@ export type AdminReportsPageProps = {
         total: number;
         waiting: number;
         in_progress: number;
+        pending_confirmation: number;
         overdue: number;
         invalid_flagged: number;
         filtered: number;
@@ -718,11 +747,131 @@ export type ReportDetailPageProps = {
         after: ReportPhotoItem[];
     };
     logs: ReportLogItem[];
+    latestRevisionNote: string | null;
+    adminTriage: {
+        technicians: AdminTriageTechnicianOption[];
+        priorityOptions: Array<ReportSelectOption<ReportPriority>>;
+    } | null;
     permissions: {
         canCancel: boolean;
         isWatching: boolean;
         canWatch: boolean;
         canUnwatch: boolean;
         isMaskedWatcher: boolean;
+        canAssign: boolean;
+        canReassign: boolean;
+        canChangePriority: boolean;
+        canReject: boolean;
+        canDismissInvalidFlag: boolean;
+        canConfirm: boolean;
+        canRequestRevision: boolean;
+        canStartWork: boolean;
+        canPauseWork: boolean;
+        canResumeWork: boolean;
+        canFlagInvalid: boolean;
+        canSubmitCompletion: boolean;
+    };
+};
+
+export type TechnicianTaskItem = {
+    id: number;
+    code: string;
+    facility_id: number;
+    facility_name: string;
+    facility_asset_code: string;
+    building_code: string | null;
+    building_name: string | null;
+    room_name: string | null;
+    room_floor: string | null;
+    category_name: string | null;
+    category_icon: string | null;
+    location_detail: string;
+    priority: ReportPriority;
+    priority_label: string;
+    status: ReportStatus;
+    status_label: string;
+    description: string;
+    sla_due_at: string | null;
+    sla_due_label: string | null;
+    sla_remaining_human: string | null;
+    is_overdue: boolean;
+    is_invalid_flagged: boolean;
+    invalid_flag_note: string | null;
+    latest_revision_note: string | null;
+    photos_count: number;
+    assigned_at_label: string | null;
+    started_at_label: string | null;
+    can_quick_start: boolean;
+};
+
+export type TechnicianTasksPageProps = {
+    tasks: PaginatedData<TechnicianTaskItem>;
+    summary: {
+        total_active: number;
+        assigned: number;
+        in_progress: number;
+        paused: number;
+        pending_confirmation: number;
+        overdue: number;
+    };
+    filters: {
+        q: string;
+        status: ReportStatusFilter;
+        priority: ReportPriorityFilter;
+    };
+    statusOptions: Array<ReportSelectOption<ReportStatus>>;
+    priorityOptions: Array<ReportSelectOption<ReportPriority>>;
+};
+
+export type TechnicianHistoryItem = {
+    id: number;
+    code: string;
+    facility_id: number;
+    facility_name: string;
+    facility_asset_code: string;
+    building_code: string | null;
+    building_name: string | null;
+    room_name: string | null;
+    room_floor: string | null;
+    category_name: string | null;
+    location_detail: string;
+    priority: ReportPriority;
+    priority_label: string;
+    status: ReportStatus;
+    status_label: string;
+    resolution_note: string | null;
+    submitted_at_label: string | null;
+    resolved_at_label: string | null;
+    sla_due_label: string | null;
+    is_sla_met: boolean;
+    rating: number | null;
+    rating_comment: string | null;
+    rated_at_label: string | null;
+    photos_count: number;
+};
+
+export type TechnicianHistoryPageProps = {
+    history: PaginatedData<TechnicianHistoryItem>;
+    summary: {
+        completed_total: number;
+        pending_confirmation: number;
+        on_time_sla_count: number;
+        sla_compliance_rate: number;
+        average_rating: number | null;
+        rated_count: number;
+    };
+    filters: {
+        q: string;
+        status: ReportStatusFilter;
+    };
+    statusOptions: Array<ReportSelectOption<ReportStatus>>;
+};
+
+export type NotificationsPageProps = {
+    notifications: PaginatedData<NotificationListItem>;
+    filter: 'all' | 'unread';
+    counts: {
+        all: number;
+        unread: number;
     };
 };
