@@ -235,7 +235,7 @@ test('reverb channels authorize user, admin, and report visibility boundaries', 
     expect($reportChannel($admin, 999999))->toBeFalse();
 });
 
-test('deactivated user is logged out when requesting or updating settings profile', function () {
+test('deactivated user is logged out when requesting or updating profile', function () {
     $user = User::factory()->pelapor()->create(['password' => 'Password123!']);
 
     $this->post('/login', ['email' => $user->email, 'password' => 'Password123!'])
@@ -243,7 +243,7 @@ test('deactivated user is logged out when requesting or updating settings profil
 
     $user->forceFill(['is_active' => false])->save();
 
-    $this->get('/settings/profile')
+    $this->get('/profile')
         ->assertRedirect('/login')
         ->assertSessionHas('error', 'Akun Anda sedang dinonaktifkan. Hubungi Admin Sarpras.');
     $this->assertGuest();
@@ -254,9 +254,8 @@ test('deactivated user is logged out when requesting or updating settings profil
 
     $secondUser->forceFill(['is_active' => false])->save();
 
-    $this->patch('/settings/profile', [
+    $this->patch('/profile', [
         'name' => 'Nama Diubah',
-        'email' => $secondUser->email,
     ])
         ->assertRedirect('/login')
         ->assertSessionHas('error', 'Akun Anda sedang dinonaktifkan. Hubungi Admin Sarpras.');

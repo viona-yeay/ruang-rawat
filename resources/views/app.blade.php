@@ -1,6 +1,9 @@
 @php
     $componentName = (string) ($page['component'] ?? '');
-    $isRuangRawatPage = str_starts_with($componentName, 'dashboard/') || str_starts_with($componentName, 'profile/');
+    $isRuangRawatPage = str_starts_with($componentName, 'dashboard/')
+        || str_starts_with($componentName, 'profile/')
+        || $componentName === 'auth/login'
+        || $componentName === 'auth/register';
 @endphp
 <!DOCTYPE html>
 <html lang="id" @class(['dark' => ! $isRuangRawatPage && ($appearance ?? 'system') == 'dark'])>

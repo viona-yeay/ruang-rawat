@@ -25,12 +25,35 @@ class CreateNewUser implements CreatesNewUsers
             $input['email'] = Str::lower(trim($input['email']));
         }
 
-        $validated = Validator::make($input, [
-            ...$this->profileRules(),
-            'identity_number' => ['nullable', 'string', 'max:64'],
-            'phone' => ['nullable', 'string', 'max:32'],
-            'password' => $this->passwordRules(),
-        ])->validate();
+        $validated = Validator::make(
+            $input,
+            [
+                ...$this->profileRules(),
+                'identity_number' => ['nullable', 'string', 'max:64'],
+                'phone' => ['nullable', 'string', 'max:32'],
+                'password' => $this->passwordRules(),
+            ],
+            [
+                'name.required' => 'Nama lengkap wajib diisi.',
+                'name.max' => 'Nama lengkap maksimal 255 karakter.',
+                'email.required' => 'Email kampus wajib diisi.',
+                'email.email' => 'Format email kampus tidak valid.',
+                'email.unique' => 'Email kampus ini sudah terdaftar.',
+                'identity_number.max' => 'NIM / NIP maksimal 64 karakter.',
+                'phone.max' => 'No. HP / WhatsApp maksimal 32 karakter.',
+                'password.required' => 'Kata sandi wajib diisi.',
+                'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
+                'password.min' => 'Kata sandi minimal :min karakter.',
+            ],
+            [
+                'name' => 'nama lengkap',
+                'email' => 'email kampus',
+                'identity_number' => 'NIM / NIP',
+                'phone' => 'no. HP / WhatsApp',
+                'password' => 'kata sandi',
+                'password_confirmation' => 'konfirmasi kata sandi',
+            ],
+        )->validate();
 
         $email = is_string($validated['email'])
             ? Str::lower(trim($validated['email']))
