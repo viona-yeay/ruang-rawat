@@ -212,6 +212,7 @@ export function UserStatusToggleModal({
                     const msg =
                         errors.is_active ??
                         errors.role ??
+                        Object.values(errors)[0] ??
                         'Status akun gagal diperbarui.';
                     setBlockerError(msg);
                 },

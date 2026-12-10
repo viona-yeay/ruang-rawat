@@ -210,6 +210,7 @@ export default function ReportShowPage({
             : 'Kembali ke Daftar Laporan';
 
     const facilityLocationLabel = `${report.facility.building_code} · ${report.facility.building_name} · ${report.facility.room_name} (${report.facility.room_floor})`;
+    const canViewFacility = report.facility.is_active || role === 'admin';
 
     return (
         <RuangRawatShell title={`Detail Laporan ${report.code}`}>
@@ -223,13 +224,20 @@ export default function ReportShowPage({
                         <span>{backLabel}</span>
                     </Link>
 
-                    <Link
-                        href={`/facilities/${report.facility.id}`}
-                        className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/[0.18] bg-white/[0.12] px-4 text-[12.5px] font-medium text-white backdrop-blur-md transition-colors hover:bg-white/[0.2] focus-visible:ring-2 focus-visible:ring-white/85 focus-visible:outline-none"
-                    >
-                        <Building2 aria-hidden="true" className="h-4 w-4" />
-                        <span>Lihat Aset Fasilitas</span>
-                    </Link>
+                    {canViewFacility ? (
+                        <Link
+                            href={`/facilities/${report.facility.id}`}
+                            className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/[0.18] bg-white/[0.12] px-4 text-[12.5px] font-medium text-white backdrop-blur-md transition-colors hover:bg-white/[0.2] focus-visible:ring-2 focus-visible:ring-white/85 focus-visible:outline-none"
+                        >
+                            <Building2 aria-hidden="true" className="h-4 w-4" />
+                            <span>Lihat Aset Fasilitas</span>
+                        </Link>
+                    ) : (
+                        <span className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/[0.18] bg-white/[0.08] px-4 text-[12.5px] font-medium text-white/85">
+                            <Building2 aria-hidden="true" className="h-4 w-4" />
+                            <span>Aset Fasilitas (Nonaktif)</span>
+                        </span>
+                    )}
                 </div>
 
                 <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
@@ -268,12 +276,21 @@ export default function ReportShowPage({
                                 aria-hidden="true"
                                 className="h-4 w-4 shrink-0 text-white/80"
                             />
-                            <Link
-                                href={`/facilities/${report.facility.id}`}
-                                className="hover:underline focus-visible:underline focus-visible:outline-none"
-                            >
-                                {facilityLocationLabel}
-                            </Link>
+                            {canViewFacility ? (
+                                <Link
+                                    href={`/facilities/${report.facility.id}`}
+                                    className="hover:underline focus-visible:underline focus-visible:outline-none"
+                                >
+                                    {facilityLocationLabel}
+                                </Link>
+                            ) : (
+                                <span>{facilityLocationLabel}</span>
+                            )}
+                            {!report.facility.is_active ? (
+                                <span className="inline-flex items-center rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-medium text-white">
+                                    (Nonaktif)
+                                </span>
+                            ) : null}
                         </p>
                     </div>
 
@@ -441,13 +458,27 @@ export default function ReportShowPage({
                                     Aset Fasilitas
                                 </dt>
                                 <dd className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
-                                    <Link
-                                        href={`/facilities/${report.facility.id}`}
-                                        className="text-[13.5px] font-semibold text-[#176c74] hover:underline"
-                                    >
-                                        {report.facility.asset_code} ·{' '}
-                                        {report.facility.name}
-                                    </Link>
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        {canViewFacility ? (
+                                            <Link
+                                                href={`/facilities/${report.facility.id}`}
+                                                className="text-[13.5px] font-semibold text-[#176c74] hover:underline"
+                                            >
+                                                {report.facility.asset_code} ·{' '}
+                                                {report.facility.name}
+                                            </Link>
+                                        ) : (
+                                            <span className="text-[13.5px] font-semibold text-[#17252c]">
+                                                {report.facility.asset_code} ·{' '}
+                                                {report.facility.name}
+                                            </span>
+                                        )}
+                                        {!report.facility.is_active ? (
+                                            <span className="inline-flex items-center rounded-full bg-[#fee2e2] px-2 py-0.5 text-[10.5px] font-medium text-[#b91c1c]">
+                                                (Nonaktif)
+                                            </span>
+                                        ) : null}
+                                    </div>
                                     <FacilityConditionBadge
                                         condition={
                                             report.facility.condition_status
@@ -940,16 +971,26 @@ export default function ReportShowPage({
                                 </Button>
                             ) : null}
 
-                            <Link
-                                href={`/facilities/${report.facility.id}`}
-                                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-[#d6e1e4] bg-white px-4 text-[13px] font-medium text-[#1b3942] transition-colors hover:bg-[#eaf6f6] focus-visible:ring-2 focus-visible:ring-[#17878f] focus-visible:outline-none"
-                            >
-                                <Building2
-                                    aria-hidden="true"
-                                    className="h-4 w-4 text-[#176c74]"
-                                />
-                                <span>Lihat Detail Fasilitas</span>
-                            </Link>
+                            {canViewFacility ? (
+                                <Link
+                                    href={`/facilities/${report.facility.id}`}
+                                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-[#d6e1e4] bg-white px-4 text-[13px] font-medium text-[#1b3942] transition-colors hover:bg-[#eaf6f6] focus-visible:ring-2 focus-visible:ring-[#17878f] focus-visible:outline-none"
+                                >
+                                    <Building2
+                                        aria-hidden="true"
+                                        className="h-4 w-4 text-[#176c74]"
+                                    />
+                                    <span>Lihat Detail Fasilitas</span>
+                                </Link>
+                            ) : (
+                                <div className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-[#e2eaec] bg-[#f8fbfc] px-4 text-[13px] font-medium text-[#566b72]">
+                                    <Building2
+                                        aria-hidden="true"
+                                        className="h-4 w-4 text-[#64748b]"
+                                    />
+                                    <span>Detail Fasilitas (Nonaktif)</span>
+                                </div>
+                            )}
                         </div>
                     </BentoCard>
                 </div>

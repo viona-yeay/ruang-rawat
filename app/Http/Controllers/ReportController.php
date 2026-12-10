@@ -107,10 +107,7 @@ class ReportController extends Controller
             ->values();
 
         $facilities = Facility::query()
-            ->where('is_active', true)
-            ->whereHas('room', fn (Builder $roomQuery): Builder => $roomQuery
-                ->where('is_active', true)
-                ->whereHas('building', fn (Builder $buildingQuery): Builder => $buildingQuery->where('is_active', true)))
+            ->activeHierarchy()
             ->with([
                 'room:id,building_id,name,floor',
                 'room.building:id,code,name',
@@ -165,11 +162,8 @@ class ReportController extends Controller
         $rawFacilityId = $request->input('facility');
         $preselectedFacility = is_numeric($rawFacilityId) && (int) $rawFacilityId > 0
             ? Facility::query()
+                ->activeHierarchy()
                 ->whereKey((int) $rawFacilityId)
-                ->where('is_active', true)
-                ->whereHas('room', fn (Builder $roomQuery): Builder => $roomQuery
-                    ->where('is_active', true)
-                    ->whereHas('building', fn (Builder $buildingQuery): Builder => $buildingQuery->where('is_active', true)))
                 ->first()
             : null;
 
@@ -204,7 +198,12 @@ class ReportController extends Controller
         $user = $request->user();
         abort_unless($user instanceof User, 403);
 
-        if (! $facility->is_active) {
+        $facility->loadMissing([
+            'room:id,building_id,is_active',
+            'room.building:id,is_active',
+        ]);
+
+        if (! $facility->isHierarchyActive()) {
             abort(404);
         }
 
@@ -227,9 +226,15 @@ class ReportController extends Controller
         $validated = $request->validated();
 
         $facility = Facility::query()
+            ->activeHierarchy()
             ->whereKey((int) $validated['facility_id'])
-            ->where('is_active', true)
-            ->firstOrFail();
+            ->first();
+
+        if (! $facility instanceof Facility) {
+            throw ValidationException::withMessages([
+                'facility_id' => 'Fasilitas atau lokasi gedung/ruangannya sedang nonaktif.',
+            ]);
+        }
 
         $priority = ReportPriority::from((string) $validated['priority']);
 
@@ -281,7 +286,7 @@ class ReportController extends Controller
                         'uploaded_by' => $user->id,
                         'type' => PhotoType::Before,
                         'path' => $path,
-                        'original_name' => $photo->getClientOriginalName(),
+                        'original_name' => Str::limit($photo->getClientOriginalName(), 255, ''),
                     ]);
                 }
 
@@ -326,8 +331,8 @@ class ReportController extends Controller
 
         $report->load([
             'facility:id,room_id,default_category_id,asset_code,name,condition_status,is_active',
-            'facility.room:id,building_id,name,floor',
-            'facility.room.building:id,code,name',
+            'facility.room:id,building_id,name,floor,is_active',
+            'facility.room.building:id,code,name,is_active',
             'damageCategory:id,name,icon',
             'reporter:id,name,email,identity_number,phone,avatar_path',
             'assignedTechnician:id,name,specialty,avatar_path',
@@ -404,6 +409,7 @@ class ReportController extends Controller
         $building = $room?->building;
         $facilityCondition = $facility->condition_status ?? FacilityCondition::Normal;
         $assignedTechnician = $report->assignedTechnician;
+        $isFacilityActive = $facility !== null && $facility->isHierarchyActive();
 
         $isWatching = $report->watchers->contains('user_id', $user->id);
         $canCancel = $user->can('cancel', $report);
@@ -411,7 +417,7 @@ class ReportController extends Controller
             && $report->reporter_id !== $user->id
             && ! $isWatching
             && $status->isActive()
-            && ($facility->is_active ?? false);
+            && $isFacilityActive;
         $canUnwatch = $user->hasRole(UserRole::Pelapor) && $isWatching;
 
         return Inertia::render('reports/show', [
@@ -456,7 +462,7 @@ class ReportController extends Controller
                     'name' => $facility->name ?? 'Fasilitas Kampus',
                     'condition_status' => $facilityCondition->value,
                     'condition_label' => $facilityCondition->label(),
-                    'is_active' => $facility->is_active ?? true,
+                    'is_active' => $isFacilityActive,
                     'building_code' => $building->code ?? '-',
                     'building_name' => $building->name ?? '-',
                     'room_name' => $room->name ?? '-',

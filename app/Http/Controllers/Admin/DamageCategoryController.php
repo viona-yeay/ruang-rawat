@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Admin\Concerns\AppliesMasterDataFilters;
+use App\Http\Controllers\Admin\Concerns\DeletesMasterDataSafely;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreDamageCategoryRequest;
 use App\Http\Requests\Admin\UpdateDamageCategoryRequest;
@@ -16,7 +17,7 @@ use Inertia\Response;
 
 class DamageCategoryController extends Controller
 {
-    use AppliesMasterDataFilters;
+    use AppliesMasterDataFilters, DeletesMasterDataSafely;
 
     public function index(Request $request): Response
     {
@@ -104,12 +105,11 @@ class DamageCategoryController extends Controller
     {
         Gate::authorize('delete', $category);
 
-        if ($category->facilities()->exists() || $category->reports()->exists()) {
-            return back()->with('error', 'Kategori tidak dapat dihapus karena masih digunakan oleh fasilitas atau laporan.');
-        }
-
-        $category->delete();
-
-        return back()->with('success', 'Kategori kerusakan berhasil dihapus.');
+        return $this->deleteRecordSafely(
+            $category,
+            static fn (DamageCategory $lockedCategory): bool => $lockedCategory->facilities()->exists() || $lockedCategory->reports()->exists(),
+            'Kategori tidak dapat dihapus karena masih digunakan oleh fasilitas atau laporan.',
+            'Kategori kerusakan berhasil dihapus.',
+        );
     }
 }

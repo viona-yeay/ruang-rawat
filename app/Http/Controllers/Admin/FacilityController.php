@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\FacilityCondition;
 use App\Http\Controllers\Admin\Concerns\AppliesMasterDataFilters;
+use App\Http\Controllers\Admin\Concerns\DeletesMasterDataSafely;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreFacilityRequest;
 use App\Http\Requests\Admin\UpdateFacilityRequest;
@@ -21,7 +22,7 @@ use Inertia\Response;
 
 class FacilityController extends Controller
 {
-    use AppliesMasterDataFilters;
+    use AppliesMasterDataFilters, DeletesMasterDataSafely;
 
     public function index(Request $request): Response
     {
@@ -159,13 +160,12 @@ class FacilityController extends Controller
     {
         Gate::authorize('delete', $facility);
 
-        if ($facility->reports()->exists()) {
-            return back()->with('error', 'Fasilitas tidak dapat dihapus karena sudah memiliki riwayat laporan.');
-        }
-
-        $facility->delete();
-
-        return back()->with('success', 'Fasilitas berhasil dihapus.');
+        return $this->deleteRecordSafely(
+            $facility,
+            static fn (Facility $lockedFacility): bool => $lockedFacility->reports()->exists(),
+            'Fasilitas tidak dapat dihapus karena sudah memiliki riwayat laporan.',
+            'Fasilitas berhasil dihapus.',
+        );
     }
 
     public function qrPrint(Request $request): Response

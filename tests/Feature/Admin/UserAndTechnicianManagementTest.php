@@ -446,3 +446,60 @@ test('deactivating or demoting technician with active assigned reports fails wit
     expect($teknisi->specialty)->toBeNull();
     expect($teknisi->is_active)->toBeFalse();
 });
+
+test('admin can toggle active status and partially update legacy technician with null specialty via admin users endpoint', function () {
+    $admin = User::factory()->admin()->create();
+    $legacyTech = User::factory()->teknisi()->create([
+        'name' => 'Teknisi Lama',
+        'specialty' => null,
+        'is_active' => true,
+    ]);
+
+    expect($legacyTech->specialty)->toBeNull();
+
+    // Partial status toggle on null-specialty technician with 0 active tasks succeeds
+    $this->actingAs($admin)
+        ->patch("/admin/users/{$legacyTech->id}", [
+            'is_active' => false,
+        ])
+        ->assertRedirect()
+        ->assertSessionHas('success');
+
+    expect($legacyTech->fresh()->is_active)->toBeFalse();
+    expect($legacyTech->fresh()->specialty)->toBeNull();
+
+    // Reactivating and partial name update without specialty also succeed
+    $this->actingAs($admin)
+        ->patch("/admin/users/{$legacyTech->id}", [
+            'is_active' => true,
+            'name' => 'Teknisi Lama Aktif',
+        ])
+        ->assertRedirect()
+        ->assertSessionHas('success');
+
+    expect($legacyTech->fresh()->is_active)->toBeTrue();
+    expect($legacyTech->fresh()->name)->toBe('Teknisi Lama Aktif');
+
+    // Explicit empty specialty still fails validation when updating a technician
+    $this->actingAs($admin)
+        ->patch("/admin/users/{$legacyTech->id}", [
+            'specialty' => '',
+        ])
+        ->assertSessionHasErrors('specialty');
+
+    // Active task guard still blocks deactivation with is_active error (not specialty error)
+    Report::factory()->create([
+        'assigned_technician_id' => $legacyTech->id,
+        'status' => ReportStatus::Ditugaskan,
+    ]);
+
+    $this->actingAs($admin)
+        ->patchJson("/admin/users/{$legacyTech->id}", [
+            'is_active' => false,
+        ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('is_active')
+        ->assertJsonMissingValidationErrors('specialty');
+
+    expect($legacyTech->fresh()->is_active)->toBeTrue();
+});

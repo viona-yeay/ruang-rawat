@@ -394,3 +394,64 @@ test('facility show enforces pii masking and per-report view permissions across 
             ->where('activeReports.2.can_open_report', true)
         );
 });
+
+test('deactivated room or building suppresses active child facilities across qr resolver, directory, and non-admin detail views', function () {
+    $pelapor = User::factory()->pelapor()->create();
+    $teknisi = User::factory()->teknisi()->create();
+    $admin = User::factory()->admin()->create();
+
+    $activeBuilding = Building::factory()->create(['code' => 'GD-ACT', 'name' => 'Gedung Aktif', 'is_active' => true]);
+    $inactiveBuilding = Building::factory()->create(['code' => 'GD-OFF', 'name' => 'Gedung Nonaktif', 'is_active' => false]);
+
+    $activeRoom = Room::factory()->for($activeBuilding)->create(['name' => 'Ruang Aktif', 'is_active' => true]);
+    $inactiveRoom = Room::factory()->for($activeBuilding)->create(['name' => 'Ruang Nonaktif', 'is_active' => false]);
+    $roomInInactiveBuilding = Room::factory()->for($inactiveBuilding)->create(['name' => 'Ruang Dalam Gedung Nonaktif', 'is_active' => true]);
+
+    $visibleFacility = Facility::factory()->for($activeRoom)->create([
+        'asset_code' => 'AST-ACT-01',
+        'name' => 'Aset Aktif Utuh',
+        'condition_status' => FacilityCondition::Normal,
+        'is_active' => true,
+    ]);
+    $facilityInInactiveRoom = Facility::factory()->for($inactiveRoom)->create([
+        'asset_code' => 'AST-RM-OFF',
+        'name' => 'Aset Ruang Nonaktif',
+        'condition_status' => FacilityCondition::Rusak,
+        'is_active' => true,
+    ]);
+    $facilityInInactiveBuilding = Facility::factory()->for($roomInInactiveBuilding)->create([
+        'asset_code' => 'AST-BLD-OFF',
+        'name' => 'Aset Gedung Nonaktif',
+        'condition_status' => FacilityCondition::DalamPerbaikan,
+        'is_active' => true,
+    ]);
+
+    foreach ([$pelapor, $teknisi, $admin] as $user) {
+        $this->actingAs($user)->get("/qr/{$facilityInInactiveRoom->qr_token}")->assertNotFound();
+        $this->actingAs($user)->get("/qr/{$facilityInInactiveBuilding->qr_token}")->assertNotFound();
+    }
+
+    $this->actingAs($pelapor)
+        ->get("/qr/{$visibleFacility->qr_token}")
+        ->assertRedirect(route('reports.create', ['facility' => $visibleFacility->id]));
+
+    $this->actingAs($pelapor)
+        ->get('/facilities')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('facilities/index')
+            ->has('facilities', 1)
+            ->where('facilities.0.id', $visibleFacility->id)
+            ->where('summary.total_active', 1)
+            ->where('summary.filtered', 1)
+            ->where('summary.normal', 1)
+            ->where('summary.rusak', 0)
+            ->where('summary.dalam_perbaikan', 0)
+        );
+
+    foreach ([$facilityInInactiveRoom, $facilityInInactiveBuilding] as $suppressedFacility) {
+        $this->actingAs($pelapor)->get("/facilities/{$suppressedFacility->id}")->assertNotFound();
+        $this->actingAs($teknisi)->get("/facilities/{$suppressedFacility->id}")->assertNotFound();
+        $this->actingAs($admin)->get("/facilities/{$suppressedFacility->id}")->assertOk();
+    }
+});

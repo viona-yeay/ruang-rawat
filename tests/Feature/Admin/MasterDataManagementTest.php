@@ -6,6 +6,7 @@ use App\Models\Facility;
 use App\Models\Report;
 use App\Models\Room;
 use App\Models\User;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
@@ -354,4 +355,24 @@ test('admin can list, filter, create with auto-slug, update, and safely delete d
         ->assertRedirect()
         ->assertSessionHas('success');
     expect(DamageCategory::find($created->id))->toBeNull();
+});
+
+test('master data delete handles raced query exceptions cleanly without throwing 500', function () {
+    $admin = User::factory()->admin()->create();
+    $building = Building::factory()->create();
+
+    Building::deleting(static function (): void {
+        throw new QueryException('sqlite', 'delete from buildings', [], new RuntimeException('Simulated FK race'));
+    });
+
+    try {
+        $this->actingAs($admin)
+            ->delete("/admin/buildings/{$building->id}")
+            ->assertRedirect()
+            ->assertSessionHas('error', 'Gedung tidak dapat dihapus karena masih memiliki ruangan terdaftar.');
+    } finally {
+        Building::getEventDispatcher()?->forget('eloquent.deleting: '.Building::class);
+    }
+
+    expect(Building::find($building->id))->not->toBeNull();
 });

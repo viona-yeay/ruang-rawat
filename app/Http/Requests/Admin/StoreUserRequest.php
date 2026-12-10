@@ -38,8 +38,9 @@ class StoreUserRequest extends FormRequest
         $effectiveRole = $this->effectiveRoleValue();
         $requiresSpecialty = $effectiveRole === UserRole::Teknisi->value;
         $target = $this->route('user');
+        $isExistingTechnician = $isUpdate && $target instanceof User && $target->role === UserRole::Teknisi;
 
-        if ($isUpdate && $requiresSpecialty && ! $this->has('specialty') && $target instanceof User && $target->specialty !== null) {
+        if ($requiresSpecialty && $isExistingTechnician && ! $this->exists('specialty')) {
             $specialtyRules = ['sometimes', ...$this->technicianSpecialtyRules(true)];
         } else {
             $specialtyRules = $this->technicianSpecialtyRules($requiresSpecialty);

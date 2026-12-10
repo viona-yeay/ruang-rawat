@@ -3,10 +3,12 @@
 namespace App\Http\Requests\Reports;
 
 use App\Enums\ReportPriority;
+use App\Models\Facility;
 use App\Models\Report;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class StoreReportRequest extends FormRequest
 {
@@ -45,7 +47,7 @@ class StoreReportRequest extends FormRequest
             'facility_id' => [
                 'required',
                 'integer',
-                Rule::exists('facilities', 'id')->where('is_active', true),
+                Rule::exists('facilities', 'id'),
             ],
             'damage_category_id' => [
                 'required',
@@ -57,6 +59,29 @@ class StoreReportRequest extends FormRequest
             'description' => ['required', 'string', 'min:10', 'max:2000'],
             'photos' => ['nullable', 'array', 'max:3'],
             'photos.*' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+        ];
+    }
+
+    /**
+     * @return array<int, callable(Validator): void>
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                if ($validator->errors()->has('facility_id')) {
+                    return;
+                }
+
+                $facilityId = (int) $this->input('facility_id');
+
+                if (! Facility::query()->activeHierarchy()->whereKey($facilityId)->exists()) {
+                    $validator->errors()->add(
+                        'facility_id',
+                        'Fasilitas atau lokasi gedung/ruangannya sedang nonaktif.',
+                    );
+                }
+            },
         ];
     }
 

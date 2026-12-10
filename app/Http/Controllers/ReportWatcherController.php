@@ -29,10 +29,14 @@ class ReportWatcherController extends Controller
             ]);
         }
 
-        $report->loadMissing('facility:id,is_active');
+        $report->loadMissing([
+            'facility:id,room_id,is_active',
+            'facility.room:id,building_id,is_active',
+            'facility.room.building:id,is_active',
+        ]);
         $facility = $report->facility;
 
-        if ($facility === null || ! $facility->is_active) {
+        if ($facility === null || ! $facility->isHierarchyActive()) {
             throw ValidationException::withMessages([
                 'report' => 'Laporan pada fasilitas nonaktif tidak dapat diikuti.',
             ]);

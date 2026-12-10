@@ -563,3 +563,104 @@ test('pelapor can watch and unwatch active non-owned reports idempotently and in
             ->exists()
     )->toBeFalse();
 });
+
+test('deactivated room or building blocks active duplicates, form preselection, report submission, and watching', function () {
+    $pelapor = User::factory()->pelapor()->create();
+    $otherPelapor = User::factory()->pelapor()->create();
+    $category = DamageCategory::factory()->create(['is_active' => true]);
+
+    $activeBuilding = Building::factory()->create(['is_active' => true]);
+    $inactiveBuilding = Building::factory()->create(['is_active' => false]);
+
+    $inactiveRoom = Room::factory()->for($activeBuilding)->create(['is_active' => false]);
+    $roomInInactiveBuilding = Room::factory()->for($inactiveBuilding)->create(['is_active' => true]);
+
+    $facilityInInactiveRoom = Facility::factory()->for($inactiveRoom)->create(['is_active' => true]);
+    $facilityInInactiveBuilding = Facility::factory()->for($roomInInactiveBuilding)->create(['is_active' => true]);
+    $directlyInactiveFacility = Facility::factory()->create(['is_active' => false]);
+
+    foreach ([$facilityInInactiveRoom, $facilityInInactiveBuilding] as $blockedFacility) {
+        $this->actingAs($pelapor)
+            ->getJson("/facilities/{$blockedFacility->id}/active-reports")
+            ->assertNotFound();
+
+        $this->actingAs($pelapor)
+            ->get("/reports/create?facility={$blockedFacility->id}")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('reports/create')
+                ->where('preselectedFacilityId', null)
+                ->has('facilities', 0)
+            );
+
+        $response = $this->actingAs($pelapor)
+            ->postJson('/reports', [
+                'facility_id' => $blockedFacility->id,
+                'damage_category_id' => $category->id,
+                'location_detail' => 'Lantai 1 · Koridor',
+                'priority' => ReportPriority::Sedang->value,
+                'description' => 'Mencoba melapor pada fasilitas dengan ruangan atau gedung nonaktif.',
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('facility_id');
+
+        expect($response->json('errors.facility_id.0'))
+            ->toBe('Fasilitas atau lokasi gedung/ruangannya sedang nonaktif.');
+
+        $activeReport = Report::factory()->create([
+            'reporter_id' => $otherPelapor->id,
+            'facility_id' => $blockedFacility->id,
+            'status' => ReportStatus::Menunggu,
+        ]);
+
+        $this->actingAs($pelapor)
+            ->postJson("/reports/{$activeReport->id}/watch")
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('report');
+    }
+
+    $directResponse = $this->actingAs($pelapor)
+        ->postJson('/reports', [
+            'facility_id' => $directlyInactiveFacility->id,
+            'damage_category_id' => $category->id,
+            'location_detail' => 'Lantai 1',
+            'priority' => ReportPriority::Rendah->value,
+            'description' => 'Mencoba melapor pada fasilitas yang dinonaktifkan langsung.',
+        ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('facility_id');
+
+    expect($directResponse->json('errors.facility_id.0'))
+        ->toBe('Fasilitas atau lokasi gedung/ruangannya sedang nonaktif.');
+});
+
+test('uploaded photo original filenames longer than 255 characters are truncated cleanly without ellipsis', function () {
+    Storage::fake('public');
+
+    $pelapor = User::factory()->pelapor()->create();
+    $category = DamageCategory::factory()->create(['is_active' => true]);
+    $facility = Facility::factory()->create(['is_active' => true]);
+
+    $longFilename = str_repeat('lampiran-foto-kerusakan-', 12).'akhir.jpg';
+    expect(mb_strlen($longFilename))->toBeGreaterThan(255);
+
+    $this->actingAs($pelapor)
+        ->post('/reports', [
+            'facility_id' => $facility->id,
+            'damage_category_id' => $category->id,
+            'location_detail' => 'Ruang 101 · Lantai 1',
+            'priority' => ReportPriority::Sedang->value,
+            'description' => 'Mengunggah foto dengan nama berkas asli lebih dari 255 karakter.',
+            'photos' => [
+                UploadedFile::fake()->image($longFilename, 320, 240),
+            ],
+        ])
+        ->assertRedirect()
+        ->assertSessionHas('success');
+
+    $photo = ReportPhoto::query()->firstOrFail();
+
+    expect(mb_strlen((string) $photo->original_name))->toBe(255);
+    expect($photo->original_name)->toBe(Str::limit($longFilename, 255, ''));
+    expect($photo->original_name)->not->toEndWith('...');
+});

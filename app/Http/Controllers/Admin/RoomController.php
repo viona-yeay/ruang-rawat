@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Admin\Concerns\AppliesMasterDataFilters;
+use App\Http\Controllers\Admin\Concerns\DeletesMasterDataSafely;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreRoomRequest;
 use App\Http\Requests\Admin\UpdateRoomRequest;
@@ -17,7 +18,7 @@ use Inertia\Response;
 
 class RoomController extends Controller
 {
-    use AppliesMasterDataFilters;
+    use AppliesMasterDataFilters, DeletesMasterDataSafely;
 
     public function index(Request $request): Response
     {
@@ -141,12 +142,11 @@ class RoomController extends Controller
     {
         Gate::authorize('delete', $room);
 
-        if ($room->facilities()->exists()) {
-            return back()->with('error', 'Ruangan tidak dapat dihapus karena masih memiliki fasilitas terdaftar.');
-        }
-
-        $room->delete();
-
-        return back()->with('success', 'Ruangan berhasil dihapus.');
+        return $this->deleteRecordSafely(
+            $room,
+            static fn (Room $lockedRoom): bool => $lockedRoom->facilities()->exists(),
+            'Ruangan tidak dapat dihapus karena masih memiliki fasilitas terdaftar.',
+            'Ruangan berhasil dihapus.',
+        );
     }
 }

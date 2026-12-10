@@ -33,8 +33,8 @@ class QrResolveController extends Controller
         $lookupToken = Str::isUuid($trimmedToken) ? Str::lower($trimmedToken) : $trimmedToken;
 
         $facility = Facility::query()
+            ->activeHierarchy()
             ->where('qr_token', $lookupToken)
-            ->where('is_active', true)
             ->first();
 
         abort_if($facility === null, 404);

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\FacilityCondition;
 use Database\Factories\FacilityFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -61,6 +62,27 @@ class Facility extends Model
                 $facility->qr_token = (string) Str::uuid();
             }
         });
+    }
+
+    /**
+     * Restrict the query to facilities whose facility, room, and building are all active.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeActiveHierarchy(Builder $query): void
+    {
+        $query
+            ->where('facilities.is_active', true)
+            ->whereHas('room', static fn (Builder $room): Builder => $room
+                ->where('is_active', true)
+                ->whereHas('building', static fn (Builder $building): Builder => $building->where('is_active', true)));
+    }
+
+    public function isHierarchyActive(): bool
+    {
+        return $this->is_active
+            && $this->room->is_active
+            && $this->room->building->is_active;
     }
 
     /**

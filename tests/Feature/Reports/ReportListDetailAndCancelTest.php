@@ -627,3 +627,56 @@ test('unwatching from report detail redirects watcher to watched reports list in
         ->assertRedirect($createUrl)
         ->assertSessionHas('success', 'Berhenti mengikuti laporan ini.');
 });
+
+test('report detail reflects full facility hierarchy status in report.facility.is_active', function () {
+    $owner = User::factory()->pelapor()->create();
+    $assignedTech = User::factory()->teknisi()->create();
+    $admin = User::factory()->admin()->create();
+
+    $activeBuilding = Building::factory()->create(['is_active' => true]);
+    $inactiveBuilding = Building::factory()->create(['is_active' => false]);
+
+    $activeRoom = Room::factory()->for($activeBuilding)->create(['is_active' => true]);
+    $inactiveRoom = Room::factory()->for($activeBuilding)->create(['is_active' => false]);
+    $roomInInactiveBuilding = Room::factory()->for($inactiveBuilding)->create(['is_active' => true]);
+
+    $activeFacility = Facility::factory()->for($activeRoom)->create(['is_active' => true]);
+    $inactiveFacility = Facility::factory()->for($activeRoom)->create(['is_active' => false]);
+    $facilityInInactiveRoom = Facility::factory()->for($inactiveRoom)->create(['is_active' => true]);
+    $facilityInInactiveBuilding = Facility::factory()->for($roomInInactiveBuilding)->create(['is_active' => true]);
+
+    $activeReport = Report::factory()->create([
+        'reporter_id' => $owner->id,
+        'facility_id' => $activeFacility->id,
+        'assigned_technician_id' => $assignedTech->id,
+        'status' => ReportStatus::Ditugaskan,
+    ]);
+
+    $this->actingAs($owner)
+        ->get(route('reports.show', $activeReport))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('reports/show')
+            ->where('report.facility.is_active', true)
+        );
+
+    foreach ([$inactiveFacility, $facilityInInactiveRoom, $facilityInInactiveBuilding] as $nonActiveFacility) {
+        $report = Report::factory()->create([
+            'reporter_id' => $owner->id,
+            'facility_id' => $nonActiveFacility->id,
+            'assigned_technician_id' => $assignedTech->id,
+            'status' => ReportStatus::Ditugaskan,
+        ]);
+
+        foreach ([$owner, $assignedTech, $admin] as $viewer) {
+            $this->actingAs($viewer)
+                ->get(route('reports.show', $report))
+                ->assertOk()
+                ->assertInertia(fn (Assert $page) => $page
+                    ->component('reports/show')
+                    ->where('report.facility.is_active', false)
+                    ->where('permissions.canWatch', false)
+                );
+        }
+    }
+});

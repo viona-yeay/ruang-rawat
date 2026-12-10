@@ -49,7 +49,7 @@ class FacilityDirectoryController extends Controller
         $condition = $conditionEnum !== null ? $conditionEnum->value : 'all';
 
         $query = Facility::query()
-            ->where('is_active', true)
+            ->activeHierarchy()
             ->with([
                 'room:id,building_id,name,floor,is_active',
                 'room.building:id,code,name,is_active',
@@ -132,7 +132,7 @@ class FacilityDirectoryController extends Controller
             ])
             ->values();
 
-        $activeBaseQuery = Facility::query()->where('is_active', true);
+        $activeBaseQuery = Facility::query()->activeHierarchy();
 
         return Inertia::render('facilities/index', [
             'facilities' => $facilities,
@@ -159,15 +159,15 @@ class FacilityDirectoryController extends Controller
         $user = $request->user();
         abort_unless($user instanceof User, 403);
 
-        if (! $facility->is_active && ! $user->hasRole(UserRole::Admin)) {
-            abort(404);
-        }
-
         $facility->load([
             'room:id,building_id,name,floor,is_active',
             'room.building:id,code,name,is_active',
             'defaultCategory:id,name,icon,is_active',
         ]);
+
+        if (! $facility->isHierarchyActive() && ! $user->hasRole(UserRole::Admin)) {
+            abort(404);
+        }
 
         $activeReportsCollection = $facility->reports()
             ->whereIn('status', self::ACTIVE_STATUSES)

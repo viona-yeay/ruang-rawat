@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Admin\Concerns\AppliesMasterDataFilters;
+use App\Http\Controllers\Admin\Concerns\DeletesMasterDataSafely;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreBuildingRequest;
 use App\Http\Requests\Admin\UpdateBuildingRequest;
@@ -16,7 +17,7 @@ use Inertia\Response;
 
 class BuildingController extends Controller
 {
-    use AppliesMasterDataFilters;
+    use AppliesMasterDataFilters, DeletesMasterDataSafely;
 
     public function index(Request $request): Response
     {
@@ -112,12 +113,11 @@ class BuildingController extends Controller
     {
         Gate::authorize('delete', $building);
 
-        if ($building->rooms()->exists()) {
-            return back()->with('error', 'Gedung tidak dapat dihapus karena masih memiliki ruangan terdaftar.');
-        }
-
-        $building->delete();
-
-        return back()->with('success', 'Gedung berhasil dihapus.');
+        return $this->deleteRecordSafely(
+            $building,
+            static fn (Building $lockedBuilding): bool => $lockedBuilding->rooms()->exists(),
+            'Gedung tidak dapat dihapus karena masih memiliki ruangan terdaftar.',
+            'Gedung berhasil dihapus.',
+        );
     }
 }
