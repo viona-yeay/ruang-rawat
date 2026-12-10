@@ -326,3 +326,40 @@ export type FacilityItem = {
     is_active: boolean;
     reports_count: number;
 };
+
+export type TechnicianSpecialtyFilter = 'all' | TechnicianSpecialty;
+
+export type UserRoleFilter = 'all' | UserRole;
+
+export type TechnicianSpecialtyOption = {
+    value: TechnicianSpecialty;
+    label: string;
+    dashboard_group: string;
+};
+
+export type TechnicianGroupCount = {
+    label: string;
+    total: number;
+    active: number;
+};
+
+export type UserRoleOption = {
+    value: UserRole;
+    label: string;
+};
+
+export type ManagedUserItem = {
+    id: number;
+    name: string;
+    email: string;
+    role: UserRole;
+    role_label: string;
+    identity_number: string | null;
+    phone: string | null;
+    specialty: TechnicianSpecialty | null;
+    specialty_label: string | null;
+    dashboard_group: string | null;
+    avatar_url: string | null;
+    is_active: boolean;
+    active_tasks_count: number;
+};

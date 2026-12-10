@@ -4,6 +4,8 @@ use App\Http\Controllers\Admin\BuildingController;
 use App\Http\Controllers\Admin\DamageCategoryController;
 use App\Http\Controllers\Admin\FacilityController;
 use App\Http\Controllers\Admin\RoomController;
+use App\Http\Controllers\Admin\TechnicianController;
+use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileController;
 use App\Models\User;
@@ -54,5 +56,13 @@ Route::middleware(['auth', 'active'])->group(function () {
             Route::post('facilities', [FacilityController::class, 'store'])->name('facilities.store');
             Route::patch('facilities/{facility}', [FacilityController::class, 'update'])->name('facilities.update');
             Route::delete('facilities/{facility}', [FacilityController::class, 'destroy'])->name('facilities.destroy');
+
+            Route::get('technicians', [TechnicianController::class, 'index'])->name('technicians.index');
+            Route::post('technicians', [TechnicianController::class, 'store'])->name('technicians.store');
+            Route::patch('technicians/{user}', [TechnicianController::class, 'update'])->name('technicians.update');
+
+            Route::get('users', [UserController::class, 'index'])->name('users.index');
+            Route::post('users', [UserController::class, 'store'])->name('users.store');
+            Route::patch('users/{user}', [UserController::class, 'update'])->name('users.update');
         });
 });
