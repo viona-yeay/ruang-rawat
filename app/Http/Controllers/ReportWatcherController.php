@@ -55,6 +55,15 @@ class ReportWatcherController extends Controller
             ->where('user_id', $user->id)
             ->delete();
 
+        $previousPath = rtrim((string) parse_url(url()->previous(), PHP_URL_PATH), '/');
+        $reportPath = rtrim((string) parse_url(route('reports.show', $report), PHP_URL_PATH), '/');
+
+        if ($previousPath === $reportPath && ! $user->can('view', $report)) {
+            return redirect()
+                ->route('reports.index', ['tab' => 'watched'])
+                ->with('success', 'Berhenti mengikuti laporan ini.');
+        }
+
         return back()->with('success', 'Berhenti mengikuti laporan ini.');
     }
 }

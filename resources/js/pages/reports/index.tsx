@@ -33,8 +33,15 @@ import type {
     PelaporReportsPageProps,
     ReportListTab,
     ReportPriorityFilter,
+    ReportStatus,
     ReportStatusFilter,
 } from '@/types/ruangrawat';
+
+const TERMINAL_STATUSES = new Set<ReportStatus>([
+    'selesai',
+    'ditolak',
+    'dibatalkan',
+]);
 
 export default function PelaporReportsIndexPage({
     reports,
@@ -84,13 +91,16 @@ export default function PelaporReportsIndexPage({
 
         lastServerFiltersKeyRef.current = nextKey;
         setActiveTab(filters.tab);
-        setSearchInput(filters.q);
         setStatusFilter(filters.status);
         setPriorityFilter(filters.priority);
         activeTabRef.current = filters.tab;
-        searchInputRef.current = filters.q;
         statusFilterRef.current = filters.status;
         priorityFilterRef.current = filters.priority;
+
+        if (searchTimerRef.current === null) {
+            setSearchInput(filters.q);
+            searchInputRef.current = filters.q;
+        }
     }, [filters.tab, filters.q, filters.status, filters.priority]);
 
     function clearPendingSearch() {
@@ -652,7 +662,11 @@ export default function PelaporReportsIndexPage({
                                                 <span>
                                                     {report.assigned_technician_name
                                                         ? `Teknisi: ${report.assigned_technician_name}`
-                                                        : 'Menunggu penugasan Admin'}
+                                                        : TERMINAL_STATUSES.has(
+                                                                report.status,
+                                                            )
+                                                          ? 'Tidak ditugaskan'
+                                                          : 'Menunggu penugasan Admin'}
                                                 </span>
                                             </span>
 

@@ -27,8 +27,15 @@ import { cn } from '@/lib/utils';
 import type {
     AdminReportsPageProps,
     ReportPriorityFilter,
+    ReportStatus,
     ReportStatusFilter,
 } from '@/types/ruangrawat';
+
+const TERMINAL_STATUSES = new Set<ReportStatus>([
+    'selesai',
+    'ditolak',
+    'dibatalkan',
+]);
 
 export default function AdminReportsIndexPage({
     reports,
@@ -92,7 +99,6 @@ export default function AdminReportsIndexPage({
         }
 
         lastServerFiltersKeyRef.current = nextKey;
-        setSearchInput(filters.q);
         setStatusFilter(filters.status);
         setPriorityFilter(filters.priority);
         setBuildingFilter(filters.building_id);
@@ -100,13 +106,17 @@ export default function AdminReportsIndexPage({
         setTechnicianFilter(filters.technician_id);
         setOverdueFilter(filters.overdue);
 
-        searchInputRef.current = filters.q;
         statusFilterRef.current = filters.status;
         priorityFilterRef.current = filters.priority;
         buildingFilterRef.current = filters.building_id;
         categoryFilterRef.current = filters.category_id;
         technicianFilterRef.current = filters.technician_id;
         overdueFilterRef.current = filters.overdue;
+
+        if (searchTimerRef.current === null) {
+            setSearchInput(filters.q);
+            searchInputRef.current = filters.q;
+        }
     }, [
         filters.q,
         filters.status,
@@ -817,7 +827,11 @@ export default function AdminReportsIndexPage({
                                                 </dt>
                                                 <dd className="mt-0.5 font-medium text-[#17252c]">
                                                     {report.assigned_technician_name ??
-                                                        'Belum ditugaskan'}
+                                                        (TERMINAL_STATUSES.has(
+                                                            report.status,
+                                                        )
+                                                            ? 'Tidak ditugaskan'
+                                                            : 'Belum ditugaskan')}
                                                 </dd>
                                             </div>
                                         </dl>
@@ -1018,7 +1032,11 @@ export default function AdminReportsIndexPage({
                                                         </div>
                                                     ) : (
                                                         <span className="text-[12px] text-[#64748b]">
-                                                            Belum ditugaskan
+                                                            {TERMINAL_STATUSES.has(
+                                                                report.status,
+                                                            )
+                                                                ? 'Tidak ditugaskan'
+                                                                : 'Belum ditugaskan'}
                                                         </span>
                                                     )}
                                                 </td>

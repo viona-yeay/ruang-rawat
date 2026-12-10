@@ -756,6 +756,24 @@ export default function ReportShowPage({
                                     ) : null}
                                 </dl>
                             </div>
+                        ) : report.is_terminal ? (
+                            <div className="rounded-[14px] border border-dashed border-[#d6e1e4] bg-[#f8fbfc] p-4">
+                                <div className="flex items-start gap-2.5">
+                                    <UserRound
+                                        aria-hidden="true"
+                                        className="mt-0.5 h-4 w-4 shrink-0 text-[#64748b]"
+                                    />
+                                    <div>
+                                        <p className="text-[13.5px] font-medium text-[#17252c]">
+                                            Tidak ada teknisi ditugaskan
+                                        </p>
+                                        <p className="mt-1 text-[12px] leading-relaxed text-[#566b72]">
+                                            Laporan telah ditutup sebelum
+                                            penugasan teknisi.
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
                         ) : (
                             <div className="rounded-[14px] border border-dashed border-[#cfe0e4] bg-[#f8fbfc] p-4">
                                 <div className="flex items-start gap-2.5">

@@ -593,3 +593,37 @@ test('owner pelapor receives 422 when attempting to cancel non-menunggu reports'
         expect($report->fresh()?->status)->toBe($status);
     }
 });
+
+test('unwatching from report detail redirects watcher to watched reports list instead of 403 while unwatching from create still redirects back', function () {
+    $owner = User::factory()->pelapor()->create();
+    $watcher = User::factory()->pelapor()->create();
+    $facility = Facility::factory()->create(['is_active' => true]);
+
+    $report = Report::factory()->create([
+        'reporter_id' => $owner->id,
+        'facility_id' => $facility->id,
+        'status' => ReportStatus::Ditugaskan,
+    ]);
+    $report->watcherUsers()->attach($watcher->id);
+
+    $this->actingAs($watcher)
+        ->from(route('reports.show', $report))
+        ->delete("/reports/{$report->id}/watch")
+        ->assertRedirect(route('reports.index', ['tab' => 'watched']))
+        ->assertSessionHas('success', 'Berhenti mengikuti laporan ini.');
+
+    $this->actingAs($watcher)
+        ->get(route('reports.show', $report))
+        ->assertForbidden();
+
+    // Re-watch and unwatch from /reports/create -> still redirects back cleanly
+    $report->watcherUsers()->attach($watcher->id);
+
+    $createUrl = "/reports/create?facility={$facility->id}";
+
+    $this->actingAs($watcher)
+        ->from($createUrl)
+        ->delete("/reports/{$report->id}/watch")
+        ->assertRedirect($createUrl)
+        ->assertSessionHas('success', 'Berhenti mengikuti laporan ini.');
+});
