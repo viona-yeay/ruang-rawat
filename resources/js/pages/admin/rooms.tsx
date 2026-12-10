@@ -1,7 +1,7 @@
 import { Link, router, useForm } from '@inertiajs/react';
 import { Building2, DoorOpen, Save } from 'lucide-react';
 import type { FormEvent } from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import InputError from '@/components/input-error';
 import { BentoCard } from '@/components/ruangrawat/bento-card';
 import {
@@ -20,6 +20,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { useMasterDataFilters } from '@/hooks/use-master-data-filters';
 import { RuangRawatShell } from '@/layouts/ruangrawat-shell';
 import { cn } from '@/lib/utils';
 import type {
@@ -53,17 +54,25 @@ export default function AdminRoomsPage({
     filters,
     summary,
 }: Props) {
-    const [searchInput, setSearchInput] = useState(filters.q);
-    const [buildingFilter, setBuildingFilter] = useState(filters.building_id);
-    const [statusFilter, setStatusFilter] = useState<MasterDataStatusFilter>(
-        filters.status,
-    );
+    const {
+        searchInput,
+        statusFilter,
+        buildingFilter,
+        handleSearchChange,
+        handleSearchSubmit,
+        handleStatusChange,
+        handleBuildingFilterChange,
+        handleResetFilters,
+    } = useMasterDataFilters({
+        endpoint: '/admin/rooms',
+        initialSearch: filters.q,
+        initialStatus: filters.status,
+        initialBuildingId: filters.building_id,
+    });
     const [formOpen, setFormOpen] = useState(false);
     const [editingRoom, setEditingRoom] = useState<RoomItem | null>(null);
     const [deletingRoom, setDeletingRoom] = useState<RoomItem | null>(null);
     const [deleting, setDeleting] = useState(false);
-
-    const searchTimerRef = useRef<number | null>(null);
 
     const defaultBuildingId =
         filters.building_id !== ''
@@ -80,81 +89,6 @@ export default function AdminRoomsPage({
         floor: '',
         is_active: true,
     });
-
-    useEffect(() => {
-        return () => {
-            if (searchTimerRef.current !== null) {
-                window.clearTimeout(searchTimerRef.current);
-            }
-        };
-    }, []);
-
-    function navigateWithFilters(
-        nextSearch: string,
-        nextBuildingId: string,
-        nextStatus: MasterDataStatusFilter,
-    ) {
-        const params: Record<string, string> = {};
-
-        if (nextSearch.trim() !== '') {
-            params.q = nextSearch.trim();
-        }
-
-        if (nextBuildingId !== '') {
-            params.building_id = nextBuildingId;
-        }
-
-        if (nextStatus !== 'all') {
-            params.status = nextStatus;
-        }
-
-        router.get('/admin/rooms', params, {
-            preserveState: true,
-            preserveScroll: true,
-            replace: true,
-        });
-    }
-
-    function handleSearchChange(value: string) {
-        setSearchInput(value);
-
-        if (searchTimerRef.current !== null) {
-            window.clearTimeout(searchTimerRef.current);
-        }
-
-        searchTimerRef.current = window.setTimeout(() => {
-            navigateWithFilters(value, buildingFilter, statusFilter);
-        }, 250);
-    }
-
-    function handleSearchSubmit() {
-        if (searchTimerRef.current !== null) {
-            window.clearTimeout(searchTimerRef.current);
-        }
-
-        navigateWithFilters(searchInput, buildingFilter, statusFilter);
-    }
-
-    function handleBuildingFilterChange(nextBuildingId: string) {
-        setBuildingFilter(nextBuildingId);
-        navigateWithFilters(searchInput, nextBuildingId, statusFilter);
-    }
-
-    function handleStatusChange(nextStatus: MasterDataStatusFilter) {
-        setStatusFilter(nextStatus);
-        navigateWithFilters(searchInput, buildingFilter, nextStatus);
-    }
-
-    function handleResetFilters() {
-        if (searchTimerRef.current !== null) {
-            window.clearTimeout(searchTimerRef.current);
-        }
-
-        setSearchInput('');
-        setBuildingFilter('');
-        setStatusFilter('all');
-        navigateWithFilters('', '', 'all');
-    }
 
     function openCreateModal() {
         setEditingRoom(null);

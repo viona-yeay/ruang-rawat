@@ -29,7 +29,7 @@ export function ModalDialog({
                 <DialogPrimitive.Content
                     {...(!description ? { 'aria-describedby': undefined } : {})}
                     className={cn(
-                        'fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-[22px] border border-white/85 bg-white p-6 text-[#17252c] shadow-[0_20px_50px_rgba(12,35,42,0.22)] focus:outline-none',
+                        'fixed top-1/2 left-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-[22px] border border-white/85 bg-white p-6 text-[#17252c] shadow-[0_20px_50px_rgba(12,35,42,0.22)] focus:outline-none',
                         maxWidthClass,
                     )}
                 >

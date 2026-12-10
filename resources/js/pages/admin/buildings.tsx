@@ -1,7 +1,7 @@
 import { router, useForm } from '@inertiajs/react';
 import { Building2, Layers, Save } from 'lucide-react';
 import type { FormEvent } from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import InputError from '@/components/input-error';
 import { BentoCard } from '@/components/ruangrawat/bento-card';
 import {
@@ -20,6 +20,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { useMasterDataFilters } from '@/hooks/use-master-data-filters';
 import { RuangRawatShell } from '@/layouts/ruangrawat-shell';
 import type {
     BuildingItem,
@@ -49,10 +50,18 @@ export default function AdminBuildingsPage({
     filters,
     summary,
 }: Props) {
-    const [searchInput, setSearchInput] = useState(filters.q);
-    const [statusFilter, setStatusFilter] = useState<MasterDataStatusFilter>(
-        filters.status,
-    );
+    const {
+        searchInput,
+        statusFilter,
+        handleSearchChange,
+        handleSearchSubmit,
+        handleStatusChange,
+        handleResetFilters,
+    } = useMasterDataFilters({
+        endpoint: '/admin/buildings',
+        initialSearch: filters.q,
+        initialStatus: filters.status,
+    });
     const [formOpen, setFormOpen] = useState(false);
     const [editingBuilding, setEditingBuilding] = useState<BuildingItem | null>(
         null,
@@ -61,8 +70,6 @@ export default function AdminBuildingsPage({
         useState<BuildingItem | null>(null);
     const [deleting, setDeleting] = useState(false);
 
-    const searchTimerRef = useRef<number | null>(null);
-
     const form = useForm<BuildingFormData>({
         code: '',
         name: '',
@@ -70,70 +77,6 @@ export default function AdminBuildingsPage({
         description: '',
         is_active: true,
     });
-
-    useEffect(() => {
-        return () => {
-            if (searchTimerRef.current !== null) {
-                window.clearTimeout(searchTimerRef.current);
-            }
-        };
-    }, []);
-
-    function navigateWithFilters(
-        nextSearch: string,
-        nextStatus: MasterDataStatusFilter,
-    ) {
-        const params: Record<string, string> = {};
-
-        if (nextSearch.trim() !== '') {
-            params.q = nextSearch.trim();
-        }
-
-        if (nextStatus !== 'all') {
-            params.status = nextStatus;
-        }
-
-        router.get('/admin/buildings', params, {
-            preserveState: true,
-            preserveScroll: true,
-            replace: true,
-        });
-    }
-
-    function handleSearchChange(value: string) {
-        setSearchInput(value);
-
-        if (searchTimerRef.current !== null) {
-            window.clearTimeout(searchTimerRef.current);
-        }
-
-        searchTimerRef.current = window.setTimeout(() => {
-            navigateWithFilters(value, statusFilter);
-        }, 250);
-    }
-
-    function handleSearchSubmit() {
-        if (searchTimerRef.current !== null) {
-            window.clearTimeout(searchTimerRef.current);
-        }
-
-        navigateWithFilters(searchInput, statusFilter);
-    }
-
-    function handleStatusChange(nextStatus: MasterDataStatusFilter) {
-        setStatusFilter(nextStatus);
-        navigateWithFilters(searchInput, nextStatus);
-    }
-
-    function handleResetFilters() {
-        if (searchTimerRef.current !== null) {
-            window.clearTimeout(searchTimerRef.current);
-        }
-
-        setSearchInput('');
-        setStatusFilter('all');
-        navigateWithFilters('', 'all');
-    }
 
     function openCreateModal() {
         setEditingBuilding(null);
