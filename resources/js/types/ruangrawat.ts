@@ -363,3 +363,69 @@ export type ManagedUserItem = {
     is_active: boolean;
     active_tasks_count: number;
 };
+
+export type DirectoryFacilityItem = {
+    id: number;
+    asset_code: string;
+    name: string;
+    room_id: number;
+    room_name: string;
+    room_floor: string;
+    building_id: number | null;
+    building_code: string;
+    building_name: string;
+    default_category_id: number | null;
+    default_category_name: string | null;
+    default_category_icon: string | null;
+    qr_token: string;
+    qr_url: string;
+    condition_status: FacilityCondition;
+    condition_label: string;
+    notes: string | null;
+    is_active: boolean;
+    active_reports_count: number;
+};
+
+export type FacilityActiveReportItem = {
+    id: number;
+    code: string;
+    category_name: string | null;
+    category_icon: string | null;
+    location_detail: string;
+    priority: ReportPriority;
+    priority_label: string;
+    status: ReportStatus;
+    status_label: string;
+    description: string;
+    reporter_name: string;
+    assigned_technician_name: string | null;
+    assigned_technician_specialty: string | null;
+    sla_due_at: string | null;
+    sla_due_label: string | null;
+    is_overdue: boolean;
+    created_at: string | null;
+    created_at_human: string | null;
+    can_open_report: boolean;
+};
+
+export type FacilityDirectoryProps = {
+    facilities: DirectoryFacilityItem[];
+    buildings: BuildingOption[];
+    filters: {
+        q: string;
+        building_id: string;
+        condition: FacilityConditionFilter;
+    };
+    summary: {
+        total_active: number;
+        filtered: number;
+        normal: number;
+        rusak: number;
+        dalam_perbaikan: number;
+    };
+};
+
+export type FacilityShowProps = {
+    facility: DirectoryFacilityItem;
+    activeReports: FacilityActiveReportItem[];
+};

@@ -7,9 +7,13 @@ use App\Http\Controllers\Admin\RoomController;
 use App\Http\Controllers\Admin\TechnicianController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\FacilityDirectoryController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\QrResolveController;
+use App\Models\Report;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function (Request $request) {
@@ -24,6 +28,24 @@ Route::get('/', function (Request $request) {
 
 Route::middleware(['auth', 'active'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
+
+    Route::get('/qr/{qr_token}', QrResolveController::class)->name('qr.resolve');
+    Route::get('/facilities', [FacilityDirectoryController::class, 'index'])->name('facilities.index');
+    Route::get('/facilities/{facility}', [FacilityDirectoryController::class, 'show'])->name('facilities.show');
+
+    // TODO(Task 5/6): replace placeholder with ReportController
+    Route::get('/reports/create', function () {
+        Gate::authorize('create', Report::class);
+
+        return response('Halaman buat laporan segera hadir.', 200);
+    })->name('reports.create');
+
+    // TODO(Task 5/6): replace placeholder with ReportController
+    Route::get('/reports/{report}', function (Report $report) {
+        Gate::authorize('view', $report);
+
+        return response("Detail laporan {$report->code} segera hadir.", 200);
+    })->name('reports.show');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
