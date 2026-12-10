@@ -40,6 +40,27 @@ const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
     ],
 };
 
+function resolveActiveNavHref(
+    items: NavItem[],
+    pathname: string,
+): string | null {
+    let bestHref: string | null = null;
+
+    for (const item of items) {
+        const matches =
+            item.href === '/dashboard'
+                ? pathname === '/dashboard'
+                : pathname === item.href ||
+                  pathname.startsWith(`${item.href}/`);
+
+        if (matches && (!bestHref || item.href.length > bestHref.length)) {
+            bestHref = item.href;
+        }
+    }
+
+    return bestHref;
+}
+
 function getInitials(name: string | undefined): string {
     if (!name) {
         return 'RR';
@@ -74,7 +95,11 @@ export function RuangRawatShell({
     const page = usePage<SharedPageProps>();
     const { auth, unreadNotificationsCount } = page.props;
     const user = auth.user;
-    const currentUrl = page.url.split('?')[0] || '/dashboard';
+    const rawPathname = page.url.split(/[?#]/)[0] || '/dashboard';
+    const currentPath =
+        rawPathname.length > 1 && rawPathname.endsWith('/')
+            ? rawPathname.slice(0, -1)
+            : rawPathname;
 
     const [searchQuery, setSearchQuery] = useState('');
     const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -87,6 +112,7 @@ export function RuangRawatShell({
 
     const role: UserRole = user?.role ?? 'pelapor';
     const navItems = ROLE_NAV_ITEMS[role];
+    const activeNavHref = resolveActiveNavHref(navItems, currentPath);
 
     useEffect(() => {
         if (typeof document === 'undefined') {
@@ -158,16 +184,6 @@ export function RuangRawatShell({
         router.post('/logout');
     }
 
-    function isNavActive(item: NavItem): boolean {
-        if (item.href === '/dashboard') {
-            return currentUrl === '/dashboard';
-        }
-
-        return (
-            currentUrl === item.href || currentUrl.startsWith(`${item.href}/`)
-        );
-    }
-
     return (
         <>
             <Head title={title} />
@@ -224,7 +240,7 @@ export function RuangRawatShell({
                             className="order-3 flex w-full items-center gap-1 overflow-x-auto rounded-full border border-white/[0.15] bg-white/[0.11] p-1.5 backdrop-blur-md sm:justify-center lg:order-2 lg:w-auto"
                         >
                             {navItems.map((item) => {
-                                const active = isNavActive(item);
+                                const active = item.href === activeNavHref;
 
                                 return (
                                     <Link
