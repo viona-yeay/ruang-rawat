@@ -1,12 +1,16 @@
 import { router } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
-import type { MasterDataStatusFilter } from '@/types/ruangrawat';
+import type {
+    FacilityConditionFilter,
+    MasterDataStatusFilter,
+} from '@/types/ruangrawat';
 
 type UseMasterDataFiltersOptions = {
     endpoint: string;
     initialSearch: string;
     initialStatus: MasterDataStatusFilter;
     initialBuildingId?: string;
+    initialCondition?: FacilityConditionFilter;
 };
 
 export function useMasterDataFilters({
@@ -14,15 +18,20 @@ export function useMasterDataFilters({
     initialSearch,
     initialStatus,
     initialBuildingId = '',
+    initialCondition = 'all',
 }: UseMasterDataFiltersOptions) {
     const [searchInput, setSearchInput] = useState(initialSearch);
     const [statusFilter, setStatusFilter] =
         useState<MasterDataStatusFilter>(initialStatus);
     const [buildingFilter, setBuildingFilter] = useState(initialBuildingId);
+    const [conditionFilter, setConditionFilter] =
+        useState<FacilityConditionFilter>(initialCondition);
 
     const searchInputRef = useRef(initialSearch);
     const statusFilterRef = useRef<MasterDataStatusFilter>(initialStatus);
     const buildingFilterRef = useRef(initialBuildingId);
+    const conditionFilterRef =
+        useRef<FacilityConditionFilter>(initialCondition);
     const searchTimerRef = useRef<number | null>(null);
 
     useEffect(() => {
@@ -45,6 +54,7 @@ export function useMasterDataFilters({
         nextSearch: string,
         nextStatus: MasterDataStatusFilter,
         nextBuildingId: string,
+        nextCondition: FacilityConditionFilter,
     ) {
         const params: Record<string, string> = {};
 
@@ -54,6 +64,10 @@ export function useMasterDataFilters({
 
         if (nextBuildingId !== '') {
             params.building_id = nextBuildingId;
+        }
+
+        if (nextCondition !== 'all') {
+            params.condition = nextCondition;
         }
 
         if (nextStatus !== 'all') {
@@ -78,6 +92,7 @@ export function useMasterDataFilters({
                 searchInputRef.current,
                 statusFilterRef.current,
                 buildingFilterRef.current,
+                conditionFilterRef.current,
             );
         }, 250);
     }
@@ -88,6 +103,7 @@ export function useMasterDataFilters({
             searchInputRef.current,
             statusFilterRef.current,
             buildingFilterRef.current,
+            conditionFilterRef.current,
         );
     }
 
@@ -99,6 +115,7 @@ export function useMasterDataFilters({
             searchInputRef.current,
             nextStatus,
             buildingFilterRef.current,
+            conditionFilterRef.current,
         );
     }
 
@@ -110,6 +127,21 @@ export function useMasterDataFilters({
             searchInputRef.current,
             statusFilterRef.current,
             nextBuildingId,
+            conditionFilterRef.current,
+        );
+    }
+
+    function handleConditionFilterChange(
+        nextCondition: FacilityConditionFilter,
+    ) {
+        clearPendingSearch();
+        setConditionFilter(nextCondition);
+        conditionFilterRef.current = nextCondition;
+        navigateWithFilters(
+            searchInputRef.current,
+            statusFilterRef.current,
+            buildingFilterRef.current,
+            nextCondition,
         );
     }
 
@@ -118,20 +150,24 @@ export function useMasterDataFilters({
         setSearchInput('');
         setStatusFilter('all');
         setBuildingFilter('');
+        setConditionFilter('all');
         searchInputRef.current = '';
         statusFilterRef.current = 'all';
         buildingFilterRef.current = '';
-        navigateWithFilters('', 'all', '');
+        conditionFilterRef.current = 'all';
+        navigateWithFilters('', 'all', '', 'all');
     }
 
     return {
         searchInput,
         statusFilter,
         buildingFilter,
+        conditionFilter,
         handleSearchChange,
         handleSearchSubmit,
         handleStatusChange,
         handleBuildingFilterChange,
+        handleConditionFilterChange,
         handleResetFilters,
     };
 }

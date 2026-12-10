@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\BuildingController;
 use App\Http\Controllers\Admin\DamageCategoryController;
+use App\Http\Controllers\Admin\FacilityController;
 use App\Http\Controllers\Admin\RoomController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileController;
@@ -47,5 +48,11 @@ Route::middleware(['auth', 'active'])->group(function () {
             Route::post('categories', [DamageCategoryController::class, 'store'])->name('categories.store');
             Route::patch('categories/{category}', [DamageCategoryController::class, 'update'])->name('categories.update');
             Route::delete('categories/{category}', [DamageCategoryController::class, 'destroy'])->name('categories.destroy');
+
+            Route::get('facilities/qr-print', [FacilityController::class, 'qrPrint'])->name('facilities.qr-print');
+            Route::get('facilities', [FacilityController::class, 'index'])->name('facilities.index');
+            Route::post('facilities', [FacilityController::class, 'store'])->name('facilities.store');
+            Route::patch('facilities/{facility}', [FacilityController::class, 'update'])->name('facilities.update');
+            Route::delete('facilities/{facility}', [FacilityController::class, 'destroy'])->name('facilities.destroy');
         });
 });

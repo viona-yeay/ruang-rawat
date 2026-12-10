@@ -275,3 +275,54 @@ export type DamageCategoryItem = {
     facilities_count: number;
     reports_count: number;
 };
+
+export type FacilityCondition = 'normal' | 'rusak' | 'dalam_perbaikan';
+
+export type FacilityConditionFilter = 'all' | FacilityCondition;
+
+export type FacilityConditionSummary = {
+    normal: number;
+    rusak: number;
+    dalam_perbaikan: number;
+};
+
+export type FacilityRoomOption = {
+    id: number;
+    building_id: number;
+    building_code: string;
+    building_name: string;
+    name: string;
+    floor: string;
+    is_active: boolean;
+};
+
+export type FacilityCategoryOption = {
+    id: number;
+    name: string;
+    icon: string;
+    is_active: boolean;
+};
+
+export type FacilityItem = {
+    id: number;
+    asset_code: string;
+    name: string;
+    room_id: number;
+    room_name: string;
+    room_floor: string;
+    room_is_active: boolean;
+    building_id: number | null;
+    building_code: string;
+    building_name: string;
+    building_is_active: boolean;
+    default_category_id: number | null;
+    default_category_name: string | null;
+    default_category_icon: string | null;
+    qr_token: string;
+    qr_url: string;
+    condition_status: FacilityCondition;
+    condition_label: string;
+    notes: string | null;
+    is_active: boolean;
+    reports_count: number;
+};
