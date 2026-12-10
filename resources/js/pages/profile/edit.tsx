@@ -19,6 +19,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { RuangRawatShell } from '@/layouts/ruangrawat-shell';
+import { describePasswordRules } from '@/lib/password-rules';
 import type { SharedPageProps } from '@/types/ruangrawat';
 
 type Props = {
@@ -186,6 +187,7 @@ export default function ProfileEdit({ passwordRules }: Props) {
     }
 
     const displayedAvatarUrl = avatarPreviewUrl ?? user?.avatar_url ?? null;
+    const passwordGuide = describePasswordRules(passwordRules);
 
     return (
         <RuangRawatShell title="Profil Akun">
@@ -490,7 +492,7 @@ export default function ProfileEdit({ passwordRules }: Props) {
                 <div className="flex flex-col gap-4">
                     <BentoCard
                         title="Ubah Kata Sandi"
-                        subtitle="Gunakan kata sandi minimal 8 karakter yang sulit ditebak"
+                        subtitle={passwordGuide.hint}
                         icon={
                             <KeyRound aria-hidden="true" className="h-4 w-4" />
                         }
@@ -554,7 +556,7 @@ export default function ProfileEdit({ passwordRules }: Props) {
                                             event.target.value,
                                         )
                                     }
-                                    placeholder="Masukkan kata sandi baru"
+                                    placeholder={passwordGuide.placeholder}
                                     aria-invalid={Boolean(
                                         passwordForm.errors.password,
                                     )}

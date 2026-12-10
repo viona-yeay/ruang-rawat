@@ -21,7 +21,7 @@ export default function PasswordInput({
         <div className="relative">
             <Input
                 type={showPassword ? 'text' : 'password'}
-                className={cn('pr-10', className)}
+                className={cn(className, 'pr-10')}
                 ref={ref}
                 {...props}
             />

@@ -42,6 +42,7 @@ class CreateNewUser implements CreatesNewUsers
                 'identity_number.max' => 'NIM / NIP maksimal 64 karakter.',
                 'phone.max' => 'No. HP / WhatsApp maksimal 32 karakter.',
                 'password.required' => 'Kata sandi wajib diisi.',
+                'password.string' => 'Kata sandi harus berupa teks.',
                 'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
                 'password.min' => 'Kata sandi minimal :min karakter.',
             ],

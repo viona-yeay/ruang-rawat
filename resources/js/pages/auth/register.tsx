@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { AuthGlassLayout } from '@/layouts/auth-glass-layout';
+import { describePasswordRules } from '@/lib/password-rules';
 import { login } from '@/routes';
 import { store } from '@/routes/register';
 
@@ -19,6 +20,8 @@ const INPUT_CLASS =
 const ERROR_CLASS = 'text-[12.5px] font-medium text-[#b91c1c]';
 
 export default function Register({ passwordRules }: Props) {
+    const passwordGuide = describePasswordRules(passwordRules);
+
     return (
         <AuthGlassLayout
             title="Daftar Akun Pelapor"
@@ -150,7 +153,7 @@ export default function Register({ passwordRules }: Props) {
                                         tabIndex={5}
                                         autoComplete="new-password"
                                         name="password"
-                                        placeholder="Minimal 8 karakter"
+                                        placeholder={passwordGuide.placeholder}
                                         passwordrules={passwordRules}
                                         aria-invalid={Boolean(errors.password)}
                                         className={INPUT_CLASS}
@@ -187,6 +190,10 @@ export default function Register({ passwordRules }: Props) {
                                     />
                                 </div>
                             </div>
+
+                            <p className="text-[11.5px] leading-relaxed text-[#566b72]">
+                                {passwordGuide.hint}
+                            </p>
 
                             <p className="rounded-[12px] bg-[#f3f8f9] px-3.5 py-2.5 text-[12px] leading-relaxed text-[#475d64]">
                                 Pendaftaran mandiri otomatis membuat akun{' '}

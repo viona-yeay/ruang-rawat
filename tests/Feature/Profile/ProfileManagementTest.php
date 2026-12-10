@@ -5,6 +5,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rules\Password;
 use Inertia\Testing\AssertableInertia as Assert;
 
 uses(RefreshDatabase::class);
@@ -138,4 +140,58 @@ test('replacing avatar via spoofed post deletes old avatar and guests cannot acc
     expect($secondPath)->not->toBeNull()->not->toBe($firstPath);
     Storage::disk('public')->assertMissing($firstPath);
     Storage::disk('public')->assertExists($secondPath);
+});
+
+test('indonesian validation translations cover password complexity rules and pages expose passwordRules prop', function () {
+    $digitsOnlyValidator = Validator::make(
+        ['password' => '123456789012'],
+        ['password' => [Password::min(12)->mixedCase()->letters()->numbers()->symbols()]],
+    );
+
+    expect($digitsOnlyValidator->fails())->toBeTrue();
+    $digitErrors = $digitsOnlyValidator->errors()->get('password');
+    expect($digitErrors)->toContain('Kata sandi harus mengandung minimal satu huruf.');
+    expect($digitErrors)->toContain('Kata sandi harus mengandung minimal satu huruf besar dan satu huruf kecil.');
+    expect($digitErrors)->toContain('Kata sandi harus mengandung minimal satu simbol.');
+
+    $lowercaseOnlyValidator = Validator::make(
+        ['password' => 'abcdefghijkl'],
+        ['password' => [Password::min(12)->mixedCase()->letters()->numbers()->symbols()]],
+    );
+
+    expect($lowercaseOnlyValidator->fails())->toBeTrue();
+    $lowerErrors = $lowercaseOnlyValidator->errors()->get('password');
+    expect($lowerErrors)->toContain('Kata sandi harus mengandung minimal satu angka.');
+
+    expect(__('validation.password.uncompromised', ['attribute' => 'kata sandi']))
+        ->toBe('Kata sandi yang dimasukkan pernah muncul dalam kebocoran data. Silakan pilih kata sandi yang berbeda.');
+
+    $user = User::factory()->pelapor()->create();
+
+    try {
+        Password::defaults(fn () => Password::min(12)
+            ->mixedCase()
+            ->letters()
+            ->numbers()
+            ->symbols()
+        );
+
+        $expectedRules = 'minlength: 12; required: lower; required: upper; required: digit; required: special;';
+
+        $this->get('/register')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('auth/register')
+                ->where('passwordRules', $expectedRules)
+            );
+
+        $this->actingAs($user)->get('/profile')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('profile/edit')
+                ->where('passwordRules', $expectedRules)
+            );
+    } finally {
+        Password::defaults(fn (): ?Password => null);
+    }
 });
