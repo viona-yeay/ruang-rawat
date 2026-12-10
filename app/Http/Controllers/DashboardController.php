@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ReportLogAction;
 use App\Enums\ReportPriority;
 use App\Enums\ReportStatus;
 use App\Enums\TechnicianSpecialty;
@@ -115,10 +116,15 @@ class DashboardController extends Controller
             ->values()
             ->all();
 
-        $unratedCount = (clone $ownQuery)
+        $unratedCompletedQuery = (clone $ownQuery)
             ->where('status', ReportStatus::Selesai)
-            ->whereNull('rating')
-            ->count();
+            ->whereNull('rating');
+
+        $unratedCount = (clone $unratedCompletedQuery)->count();
+        $firstUnratedId = (clone $unratedCompletedQuery)
+            ->orderByDesc('resolved_at')
+            ->orderByDesc('id')
+            ->value('id');
 
         $statusCounts = (clone $ownQuery)
             ->selectRaw('status, COUNT(*) as aggregate')
@@ -148,6 +154,7 @@ class DashboardController extends Controller
             'popularFacilities' => $popularFacilities,
             'statusSummary' => [
                 'unratedCount' => $unratedCount,
+                'firstUnratedReportId' => is_numeric($firstUnratedId) ? (int) $firstUnratedId : null,
                 'breakdown' => $breakdown,
             ],
         ];
@@ -420,7 +427,16 @@ class DashboardController extends Controller
             ->count();
 
         $assignedTaskModels = (clone $assignedBase)
-            ->with(['facility.room.building', 'damageCategory', 'assignedTechnician', 'reporter'])
+            ->with([
+                'facility.room.building',
+                'damageCategory',
+                'assignedTechnician',
+                'reporter',
+                'logs' => fn ($logQuery) => $logQuery
+                    ->where('action', ReportLogAction::RevisionRequested->value)
+                    ->orderByDesc('created_at')
+                    ->orderByDesc('id'),
+            ])
             ->whereIn('status', $activeStatuses)
             ->orderByRaw(
                 'CASE priority WHEN ? THEN 0 WHEN ? THEN 1 ELSE 2 END',
@@ -441,23 +457,27 @@ class DashboardController extends Controller
             ->first(fn (Report $report): bool => $report->status !== ReportStatus::MenungguKonfirmasi)
             ?? $assignedTaskModels->first();
 
-        $completedAll = (clone $assignedBase)
-            ->where('status', ReportStatus::Selesai)
-            ->get(['id', 'submitted_at', 'sla_due_at', 'rating']);
+        $submittedAll = (clone $assignedBase)
+            ->whereIn('status', [ReportStatus::MenungguKonfirmasi, ReportStatus::Selesai])
+            ->get(['id', 'status', 'submitted_at', 'sla_due_at', 'rating']);
 
-        $completedCount = $completedAll->count();
-        $onTimeCount = $completedAll->filter(
+        $withSla = $submittedAll->filter(
+            fn (Report $report): bool => $report->submitted_at !== null && $report->sla_due_at !== null,
+        );
+        $onTimeCount = $withSla->filter(
             fn (Report $report): bool => $report->submitted_at !== null
                 && $report->sla_due_at !== null
                 && $report->submitted_at->lessThanOrEqualTo($report->sla_due_at),
         )->count();
 
-        $onTimeRate = $completedCount > 0 ? (int) round(($onTimeCount / $completedCount) * 100) : 100;
-        $waitingConfirmationCount = (clone $assignedBase)
+        $onTimeRate = $withSla->isNotEmpty()
+            ? (int) round(($onTimeCount / $withSla->count()) * 100)
+            : 100;
+        $waitingConfirmationCount = $submittedAll
             ->where('status', ReportStatus::MenungguKonfirmasi)
             ->count();
 
-        $ratedItems = $completedAll->filter(fn (Report $report): bool => $report->rating !== null);
+        $ratedItems = $submittedAll->filter(fn (Report $report): bool => $report->rating !== null);
         $ratedCount = $ratedItems->count();
         $averageRating = $ratedCount > 0
             ? round((float) $ratedItems->avg('rating'), 1)
@@ -560,6 +580,13 @@ class DashboardController extends Controller
         $tz = (string) config('app.timezone', 'Asia/Jakarta');
         $status = $report->status ?? ReportStatus::Menunggu;
         $priority = $report->priority;
+        $latestRevisionNote = null;
+
+        if ($report->relationLoaded('logs') && $status === ReportStatus::DalamPerbaikan && $report->submitted_at === null) {
+            /** @var ReportLog|null $revisionLog */
+            $revisionLog = $report->logs->first();
+            $latestRevisionNote = $revisionLog instanceof ReportLog ? $revisionLog->note : null;
+        }
 
         return [
             'id' => $report->id,
@@ -585,6 +612,7 @@ class DashboardController extends Controller
             'is_overdue' => $report->isOverdue(),
             'is_invalid_flagged' => $report->invalid_flagged_at !== null,
             'invalid_flag_note' => $report->invalid_flag_note,
+            'latest_revision_note' => $latestRevisionNote,
             'rating' => $report->rating,
             'rating_comment' => $report->rating_comment,
             'created_at' => $report->created_at?->toIso8601String(),

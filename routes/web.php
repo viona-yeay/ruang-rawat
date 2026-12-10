@@ -12,6 +12,7 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\QrResolveController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\ReportExportController;
 use App\Http\Controllers\ReportFieldActionController;
 use App\Http\Controllers\ReportTriageController;
 use App\Http\Controllers\ReportWatcherController;
@@ -54,6 +55,8 @@ Route::middleware(['auth', 'active'])->group(function () {
         ->name('reports.cancel');
 
     Route::middleware('role:admin')->group(function () {
+        Route::get('/reports/export', ReportExportController::class)
+            ->name('reports.export');
         Route::post('/reports/{report}/assign', [ReportTriageController::class, 'assign'])
             ->name('reports.assign');
         Route::patch('/reports/{report}/priority', [ReportTriageController::class, 'updatePriority'])
@@ -83,6 +86,11 @@ Route::middleware(['auth', 'active'])->group(function () {
             ->name('reports.flag-invalid');
         Route::post('/reports/{report}/submit-completion', [ReportFieldActionController::class, 'submitCompletion'])
             ->name('reports.submit-completion');
+    });
+
+    Route::middleware('role:pelapor')->group(function () {
+        Route::post('/reports/{report}/rate', [ReportController::class, 'rate'])
+            ->name('reports.rate');
     });
 
     Route::get('/reports/{report}', [ReportController::class, 'show'])

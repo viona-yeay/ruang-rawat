@@ -334,6 +334,12 @@ export default function TeknisiDashboard({
                                 <p className="mt-1 line-clamp-3 text-[12px] text-white/80">
                                     {urgentTask.description}
                                 </p>
+                                {urgentTask.latest_revision_note ? (
+                                    <p className="mt-2 rounded-[10px] border border-[#fdba74]/40 bg-[#f97316]/20 px-2.5 py-1.5 text-[11px] text-[#fed7aa]">
+                                        Revisi Admin:{' '}
+                                        {urgentTask.latest_revision_note}
+                                    </p>
+                                ) : null}
                             </div>
 
                             <div className="flex items-center justify-between gap-2 rounded-[14px] bg-white px-3.5 py-2.5 text-[#1a2c33]">

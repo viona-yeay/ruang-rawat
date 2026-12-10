@@ -4,6 +4,7 @@ import {
     ArrowRight,
     CheckCircle2,
     Clock3,
+    Download,
     FilePlus2,
     FileText,
     RotateCcw,
@@ -437,6 +438,45 @@ export default function AdminReportsIndexPage({
         overdueFilter ||
         invalidFlaggedFilter;
 
+    function buildExportUrl(format: 'csv' | 'xlsx' | 'pdf'): string {
+        const params = new URLSearchParams();
+        params.set('format', format);
+
+        if (searchInput.trim() !== '') {
+            params.set('q', searchInput.trim());
+        }
+
+        if (statusFilter !== 'all') {
+            params.set('status', statusFilter);
+        }
+
+        if (priorityFilter !== 'all') {
+            params.set('priority', priorityFilter);
+        }
+
+        if (buildingFilter !== '') {
+            params.set('building_id', buildingFilter);
+        }
+
+        if (categoryFilter !== '') {
+            params.set('category_id', categoryFilter);
+        }
+
+        if (technicianFilter !== '') {
+            params.set('technician_id', technicianFilter);
+        }
+
+        if (overdueFilter) {
+            params.set('overdue', '1');
+        }
+
+        if (invalidFlaggedFilter) {
+            params.set('invalid_flagged', '1');
+        }
+
+        return `/reports/export?${params.toString()}`;
+    }
+
     const resolvedTechnicianChipName =
         selectedTechnician?.name ??
         technicians.find((item) => String(item.id) === technicianFilter)
@@ -485,6 +525,32 @@ export default function AdminReportsIndexPage({
                             <span className="text-[#fecaca] tabular-nums">
                                 {summary.overdue} lewat SLA
                             </span>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-1.5 rounded-full border border-white/[0.18] bg-white/[0.12] p-1 backdrop-blur-md">
+                            <span className="inline-flex items-center gap-1.5 pl-2.5 text-[11.5px] font-medium text-white/90">
+                                <Download
+                                    aria-hidden="true"
+                                    className="h-3.5 w-3.5"
+                                />
+                                <span>Ekspor:</span>
+                            </span>
+                            {(
+                                [
+                                    { format: 'csv', label: 'CSV' },
+                                    { format: 'xlsx', label: 'Excel' },
+                                    { format: 'pdf', label: 'PDF' },
+                                ] as const
+                            ).map((item) => (
+                                <a
+                                    key={item.format}
+                                    href={buildExportUrl(item.format)}
+                                    download
+                                    className="inline-flex min-h-[36px] items-center rounded-full bg-white/[0.18] px-3 text-[11.5px] font-medium text-white transition-colors hover:bg-white hover:text-[#17252c] focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
+                                >
+                                    {item.label}
+                                </a>
+                            ))}
                         </div>
 
                         <Link

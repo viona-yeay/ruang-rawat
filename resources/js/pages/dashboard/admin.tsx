@@ -6,6 +6,7 @@ import {
     BarChart3,
     CheckCircle2,
     Clock3,
+    Download,
     FileText,
     QrCode,
     ShieldAlert,
@@ -141,6 +142,18 @@ export default function AdminDashboard({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2.5">
+                    <a
+                        href="/reports/export?format=pdf"
+                        download
+                        className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/[0.22] bg-white/[0.14] px-4 text-[12.5px] font-medium text-white backdrop-blur-md transition-colors hover:bg-white/[0.22] focus-visible:ring-2 focus-visible:ring-white/85 focus-visible:outline-none"
+                    >
+                        <Download
+                            aria-hidden="true"
+                            className="h-4 w-4 text-white/90"
+                        />
+                        <span>Ekspor PDF</span>
+                    </a>
+
                     <Link
                         href="/admin/facilities"
                         className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/[0.22] bg-white/[0.14] px-4 text-[12.5px] font-medium text-white backdrop-blur-md transition-colors hover:bg-white/[0.22] focus-visible:ring-2 focus-visible:ring-white/85 focus-visible:outline-none"

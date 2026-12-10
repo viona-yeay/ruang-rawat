@@ -8,7 +8,7 @@ use App\Enums\ReportLogAction;
 use App\Enums\ReportPriority;
 use App\Enums\ReportStatus;
 use App\Enums\UserRole;
-use App\Http\Controllers\Admin\Concerns\AppliesMasterDataFilters;
+use App\Http\Controllers\Concerns\FiltersAdminReports;
 use App\Http\Requests\Reports\StoreReportRequest;
 use App\Models\Building;
 use App\Models\DamageCategory;
@@ -39,18 +39,12 @@ use Throwable;
 
 class ReportController extends Controller
 {
-    use AppliesMasterDataFilters;
+    use FiltersAdminReports;
 
     /**
      * @var list<string>
      */
-    private const ACTIVE_STATUSES = [
-        ReportStatus::Menunggu->value,
-        ReportStatus::Ditugaskan->value,
-        ReportStatus::DalamPerbaikan->value,
-        ReportStatus::Tertunda->value,
-        ReportStatus::MenungguKonfirmasi->value,
-    ];
+    private const ACTIVE_STATUSES = self::ACTIVE_REPORT_STATUSES;
 
     public function index(Request $request): Response|RedirectResponse
     {
@@ -588,8 +582,49 @@ class ReportController extends Controller
                     ReportStatus::Tertunda,
                 ], true),
                 'canSubmitCompletion' => $isAssignedTechnician && $status === ReportStatus::DalamPerbaikan,
+                'canRate' => $user->hasRole(UserRole::Pelapor)
+                    && $report->reporter_id === $user->id
+                    && $status === ReportStatus::Selesai
+                    && $report->rating === null,
             ],
         ]);
+    }
+
+    public function rate(
+        Request $request,
+        Report $report,
+        ReportTransitionService $transitionService,
+    ): RedirectResponse {
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+
+        /** @var array{rating: int|string, rating_comment?: string|null} $validated */
+        $validated = $request->validate(
+            [
+                'rating' => ['required', 'integer', 'min:1', 'max:5'],
+                'rating_comment' => ['nullable', 'string', 'max:1000'],
+            ],
+            [
+                'rating.required' => 'Pilih penilaian bintang 1 hingga 5 terlebih dahulu.',
+                'rating.integer' => 'Nilai rating harus berupa angka bulat 1 sampai 5.',
+                'rating.min' => 'Nilai rating minimal 1 bintang.',
+                'rating.max' => 'Nilai rating maksimal 5 bintang.',
+                'rating_comment.max' => 'Ulasan maksimal 1.000 karakter.',
+            ],
+            [
+                'rating' => 'rating',
+                'rating_comment' => 'ulasan',
+            ],
+        );
+
+        $updatedReport = $transitionService->rate(
+            pelapor: $user,
+            report: $report,
+            rating: (int) $validated['rating'],
+            comment: $validated['rating_comment'] ?? null,
+        );
+
+        return back()->with('success', "Terima kasih! Penilaian {$updatedReport->rating}/5 untuk {$updatedReport->code} telah disimpan.");
     }
 
     public function cancel(
@@ -705,7 +740,7 @@ class ReportController extends Controller
         }
 
         if ($search !== '') {
-            $this->applyReportSearchFilter($query, $search, false);
+            $this->applySharedReportSearchFilter($query, $search, false);
         }
 
         if ($statusEnum !== null) {
@@ -744,21 +779,15 @@ class ReportController extends Controller
     private function renderAdminIndex(Request $request, User $user): Response
     {
         $tz = (string) config('app.timezone', 'Asia/Jakarta');
-        $search = $this->resolveSearchTerm($request);
-        $statusEnum = ReportStatus::tryFrom($request->string('status')->toString());
-        $priorityEnum = ReportPriority::tryFrom($request->string('priority')->toString());
-
-        $rawBuildingId = $request->input('building_id');
-        $buildingId = is_numeric($rawBuildingId) && (int) $rawBuildingId > 0 ? (int) $rawBuildingId : null;
-
-        $rawCategoryId = $request->input('category_id');
-        $categoryId = is_numeric($rawCategoryId) && (int) $rawCategoryId > 0 ? (int) $rawCategoryId : null;
-
-        $rawTechnicianId = $request->input('technician_id');
-        $technicianId = is_numeric($rawTechnicianId) && (int) $rawTechnicianId > 0 ? (int) $rawTechnicianId : null;
-
-        $overdueOnly = $request->boolean('overdue');
-        $invalidFlaggedOnly = $request->boolean('invalid_flagged');
+        $parsedFilters = $this->extractAdminReportFilters($request);
+        $search = $parsedFilters['q'];
+        $statusEnum = $parsedFilters['status'];
+        $priorityEnum = $parsedFilters['priority'];
+        $buildingId = $parsedFilters['building_id'];
+        $categoryId = $parsedFilters['category_id'];
+        $technicianId = $parsedFilters['technician_id'];
+        $overdueOnly = $parsedFilters['overdue'];
+        $invalidFlaggedOnly = $parsedFilters['invalid_flagged'];
 
         $query = Report::query()
             ->with([
@@ -771,42 +800,7 @@ class ReportController extends Controller
             ])
             ->withCount(['photos']);
 
-        if ($search !== '') {
-            $this->applyReportSearchFilter($query, $search, true);
-        }
-
-        if ($statusEnum !== null) {
-            $query->where('status', $statusEnum->value);
-        }
-
-        if ($priorityEnum !== null) {
-            $query->where('priority', $priorityEnum->value);
-        }
-
-        if ($buildingId !== null) {
-            $query->whereHas('facility.room', function (Builder $roomQuery) use ($buildingId): void {
-                $roomQuery->where('building_id', $buildingId);
-            });
-        }
-
-        if ($categoryId !== null) {
-            $query->where('damage_category_id', $categoryId);
-        }
-
-        if ($technicianId !== null) {
-            $query->where('assigned_technician_id', $technicianId);
-        }
-
-        if ($overdueOnly) {
-            $query->whereIn('status', self::ACTIVE_STATUSES)
-                ->whereNotNull('sla_due_at')
-                ->where('sla_due_at', '<', now());
-        }
-
-        if ($invalidFlaggedOnly) {
-            $query->whereIn('status', self::ACTIVE_STATUSES)
-                ->whereNotNull('invalid_flagged_at');
-        }
+        $this->applyAdminReportFilters($query, $parsedFilters);
 
         $reports = $query
             ->orderByDesc('created_at')
@@ -948,51 +942,6 @@ class ReportController extends Controller
         }
 
         return trim($request->string('search')->toString());
-    }
-
-    /**
-     * @param  Builder<Report>  $query
-     */
-    private function applyReportSearchFilter(Builder $query, string $search, bool $includeReporterIdentity): void
-    {
-        $like = $this->escapeLikePattern($search);
-
-        $query->where(function (Builder $builder) use ($like, $includeReporterIdentity): void {
-            $builder
-                ->where('code', 'like', $like)
-                ->orWhere('location_detail', 'like', $like)
-                ->orWhere('description', 'like', $like)
-                ->orWhereHas('facility', function (Builder $facilityQuery) use ($like): void {
-                    $facilityQuery
-                        ->where('asset_code', 'like', $like)
-                        ->orWhere('name', 'like', $like)
-                        ->orWhereHas('room', function (Builder $roomQuery) use ($like): void {
-                            $roomQuery
-                                ->where('name', 'like', $like)
-                                ->orWhere('floor', 'like', $like)
-                                ->orWhereHas('building', function (Builder $buildingQuery) use ($like): void {
-                                    $buildingQuery
-                                        ->where('code', 'like', $like)
-                                        ->orWhere('name', 'like', $like);
-                                });
-                        });
-                })
-                ->orWhereHas('damageCategory', function (Builder $categoryQuery) use ($like): void {
-                    $categoryQuery->where('name', 'like', $like);
-                })
-                ->orWhereHas('assignedTechnician', function (Builder $techQuery) use ($like): void {
-                    $techQuery->where('name', 'like', $like);
-                });
-
-            if ($includeReporterIdentity) {
-                $builder->orWhereHas('reporter', function (Builder $reporterQuery) use ($like): void {
-                    $reporterQuery
-                        ->where('name', 'like', $like)
-                        ->orWhere('email', 'like', $like)
-                        ->orWhere('identity_number', 'like', $like);
-                });
-            }
-        });
     }
 
     private function isMaskedWatcher(Report $report, User $user): bool

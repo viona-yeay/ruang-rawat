@@ -308,6 +308,7 @@ export default function ReportShowPage({
     const flagPhotosId = useId();
     const completionNoteId = useId();
     const completionPhotosId = useId();
+    const rateCommentId = useId();
 
     const cancelForm = useForm<{ note: string; status?: string }>({
         note: '',
@@ -363,6 +364,14 @@ export default function ReportShowPage({
     }>({
         resolution_note: '',
         photos: [],
+    });
+    const rateForm = useForm<{
+        rating: number;
+        rating_comment: string;
+        status?: string;
+    }>({
+        rating: 5,
+        rating_comment: '',
     });
 
     useEffect(() => {
@@ -663,6 +672,17 @@ export default function ReportShowPage({
             onSuccess: () => {
                 setSubmitCompletionModalOpen(false);
                 completionForm.reset();
+            },
+        });
+    }
+
+    function handleRateSubmit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+
+        rateForm.post(`/reports/${report.id}/rate`, {
+            preserveScroll: true,
+            onSuccess: () => {
+                rateForm.reset();
             },
         });
     }
@@ -993,6 +1013,145 @@ export default function ReportShowPage({
                         </p>
                     </div>
                 </div>
+            ) : null}
+
+            {permissions.canRate ? (
+                <section className="mt-4">
+                    <BentoCard
+                        title="Beri Penilaian Kepuasan Perbaikan"
+                        subtitle="Bagaimana hasil perbaikan fasilitas ini? Penilaian hanya dapat dikirim satu kali."
+                        icon={<Star aria-hidden="true" className="h-4 w-4" />}
+                    >
+                        <form onSubmit={handleRateSubmit} className="space-y-4">
+                            <div>
+                                <p className="mb-2 text-[12.5px] font-medium text-[#1a2c33]">
+                                    Pilih Bintang Kepuasan (1–5)
+                                </p>
+                                <div className="flex flex-wrap items-center gap-2">
+                                    {[
+                                        { value: 1, label: 'Sangat Kurang' },
+                                        { value: 2, label: 'Kurang' },
+                                        { value: 3, label: 'Cukup' },
+                                        { value: 4, label: 'Baik' },
+                                        { value: 5, label: 'Sangat Puas' },
+                                    ].map((option) => {
+                                        const selected =
+                                            rateForm.data.rating >=
+                                            option.value;
+                                        const exact =
+                                            rateForm.data.rating ===
+                                            option.value;
+
+                                        return (
+                                            <button
+                                                key={option.value}
+                                                type="button"
+                                                aria-pressed={exact}
+                                                aria-label={`Pilih ${option.value} bintang (${option.label})`}
+                                                onClick={() => {
+                                                    rateForm.setData(
+                                                        'rating',
+                                                        option.value,
+                                                    );
+                                                    rateForm.clearErrors(
+                                                        'rating',
+                                                        'status',
+                                                    );
+                                                }}
+                                                className={cn(
+                                                    'inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3.5 text-[12.5px] font-medium transition-colors focus-visible:ring-2 focus-visible:ring-[#17878f] focus-visible:outline-none',
+                                                    exact
+                                                        ? 'border-[#d97706] bg-[#fffbeb] text-[#92400e]'
+                                                        : selected
+                                                          ? 'border-[#fde68a] bg-[#fefcf2] text-[#92400e]'
+                                                          : 'border-[#d6e1e4] bg-white text-[#475d64] hover:bg-[#f8fbfc]',
+                                                )}
+                                            >
+                                                <Star
+                                                    aria-hidden="true"
+                                                    className={cn(
+                                                        'h-4 w-4',
+                                                        selected
+                                                            ? 'fill-[#f59e0b] text-[#f59e0b]'
+                                                            : 'text-[#94a3b8]',
+                                                    )}
+                                                />
+                                                <span className="tabular-nums">
+                                                    {option.value} ·{' '}
+                                                    {option.label}
+                                                </span>
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                                <InputError
+                                    message={
+                                        rateForm.errors.rating ??
+                                        rateForm.errors.status
+                                    }
+                                    className={cn(MASTER_ERROR_CLASS, 'mt-1.5')}
+                                />
+                            </div>
+
+                            <div>
+                                <Label
+                                    htmlFor={rateCommentId}
+                                    className="mb-1.5 block text-[12.5px] font-medium text-[#1a2c33]"
+                                >
+                                    Ulasan / Masukan Tambahan (Opsional)
+                                </Label>
+                                <textarea
+                                    id={rateCommentId}
+                                    rows={3}
+                                    maxLength={1000}
+                                    value={rateForm.data.rating_comment}
+                                    onChange={(event) => {
+                                        rateForm.setData(
+                                            'rating_comment',
+                                            event.target.value,
+                                        );
+                                        rateForm.clearErrors('rating_comment');
+                                    }}
+                                    placeholder="Contoh: Teknisi datang tepat waktu dan unit kembali dingin maksimal."
+                                    className={MASTER_TEXTAREA_CLASS}
+                                />
+                                <div className="mt-1 flex items-center justify-between text-[11px] text-[#566b72] tabular-nums">
+                                    <span>Maksimal 1.000 karakter</span>
+                                    <span>
+                                        {rateForm.data.rating_comment.length} /
+                                        1000
+                                    </span>
+                                </div>
+                                <InputError
+                                    message={rateForm.errors.rating_comment}
+                                    className={cn(MASTER_ERROR_CLASS, 'mt-1.5')}
+                                />
+                            </div>
+
+                            <div className="flex justify-end">
+                                <Button
+                                    type="submit"
+                                    disabled={rateForm.processing}
+                                    className="min-h-[44px] rounded-full bg-[#183842] px-6 text-[13px] font-medium text-white hover:bg-[#1f4956]"
+                                >
+                                    {rateForm.processing ? (
+                                        <Spinner aria-hidden="true" />
+                                    ) : (
+                                        <Star
+                                            aria-hidden="true"
+                                            className="h-4 w-4 fill-[#fbbf24] text-[#fbbf24]"
+                                        />
+                                    )}
+                                    <span>
+                                        {rateForm.processing
+                                            ? 'Mengirim Penilaian...'
+                                            : 'Kirim Penilaian'}
+                                    </span>
+                                </Button>
+                            </div>
+                        </form>
+                    </BentoCard>
+                </section>
             ) : null}
 
             <section className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-[1.55fr_1fr]">
