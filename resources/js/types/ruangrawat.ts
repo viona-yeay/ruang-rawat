@@ -103,6 +103,7 @@ export type ReportSummary = {
     is_overdue: boolean;
     is_invalid_flagged: boolean;
     invalid_flag_note: string | null;
+    latest_revision_note?: string | null;
     rating: number | null;
     rating_comment: string | null;
     created_at: string | null;
@@ -187,6 +188,7 @@ export type PelaporDashboardProps = {
     popularFacilities: FacilityShortcut[];
     statusSummary: {
         unratedCount: number;
+        firstUnratedReportId: number | null;
         breakdown: StatusBreakdownItem[];
     };
 };
@@ -770,6 +772,7 @@ export type ReportDetailPageProps = {
         canResumeWork: boolean;
         canFlagInvalid: boolean;
         canSubmitCompletion: boolean;
+        canRate: boolean;
     };
 };
 

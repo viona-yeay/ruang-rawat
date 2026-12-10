@@ -570,7 +570,11 @@ export default function PelaporDashboard({
                                 menunggu ulasan Anda.
                             </span>
                             <Link
-                                href="/reports"
+                                href={
+                                    statusSummary.firstUnratedReportId
+                                        ? `/reports/${statusSummary.firstUnratedReportId}`
+                                        : '/reports'
+                                }
                                 className="shrink-0 text-[11px] font-semibold underline"
                             >
                                 Beri Nilai

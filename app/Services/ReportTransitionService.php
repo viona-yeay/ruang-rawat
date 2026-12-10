@@ -987,6 +987,91 @@ class ReportTransitionService
         return $updatedReport;
     }
 
+    public function rate(User $pelapor, Report $report, int $rating, ?string $comment = null): Report
+    {
+        if (! $pelapor->isActive() || ! $pelapor->hasRole(UserRole::Pelapor) || $report->reporter_id !== $pelapor->id) {
+            abort(403);
+        }
+
+        if ($rating < 1 || $rating > 5) {
+            throw ValidationException::withMessages([
+                'rating' => 'Nilai rating harus berada di antara 1 hingga 5 bintang.',
+            ]);
+        }
+
+        $trimmedComment = $this->normalizeOptionalNote($comment);
+        $now = now('Asia/Jakarta');
+
+        /** @var Report $updatedReport */
+        $updatedReport = DB::transaction(function () use ($pelapor, $report, $rating, $trimmedComment, $now): Report {
+            $lockedReport = $this->lockReport($report);
+
+            if ($lockedReport->reporter_id !== $pelapor->id) {
+                abort(403);
+            }
+
+            $fromStatus = $lockedReport->status ?? ReportStatus::Menunggu;
+
+            if ($fromStatus !== ReportStatus::Selesai) {
+                throw ValidationException::withMessages([
+                    'status' => 'Penilaian hanya dapat diberikan setelah laporan berstatus Selesai.',
+                ]);
+            }
+
+            if ($lockedReport->rating !== null) {
+                throw ValidationException::withMessages([
+                    'rating' => 'Penilaian untuk laporan ini sudah pernah dikirim.',
+                ]);
+            }
+
+            $lockedReport->forceFill([
+                'rating' => $rating,
+                'rating_comment' => $trimmedComment,
+                'rated_at' => $now,
+            ])->save();
+
+            ReportLog::create([
+                'report_id' => $lockedReport->id,
+                'actor_id' => $pelapor->id,
+                'action' => ReportLogAction::Rated,
+                'from_status' => ReportStatus::Selesai,
+                'to_status' => ReportStatus::Selesai,
+                'note' => $trimmedComment ?? "Pelapor memberikan penilaian {$rating}/5 bintang.",
+                'metadata' => [
+                    'rating' => $rating,
+                ],
+            ]);
+
+            return $lockedReport->load(['facility', 'reporter', 'assignedTechnician', 'watchers.user']);
+        });
+
+        $recipients = collect();
+
+        if ($updatedReport->assignedTechnician instanceof User && $updatedReport->assignedTechnician->isActive() && $updatedReport->assignedTechnician->id !== $pelapor->id) {
+            $recipients->push($updatedReport->assignedTechnician);
+        }
+
+        $recipients = $this->mergeUsers(
+            $recipients,
+            $this->activeAdminsExcluding($pelapor->id),
+        );
+
+        $facilityName = $updatedReport->facility->name ?? 'Fasilitas Kampus';
+        $message = "{$updatedReport->code}: Pelapor memberi rating {$rating}/5 untuk perbaikan {$facilityName}.";
+
+        $this->sendNotificationsAndBroadcast(
+            report: $updatedReport,
+            recipients: $recipients,
+            title: 'Ulasan Baru Diterima',
+            message: $message,
+            action: ReportLogAction::Rated,
+            broadcastMessage: $message,
+            occurredAt: $now->toIso8601String(),
+        );
+
+        return $updatedReport;
+    }
+
     private function ensureActiveAdmin(User $admin): void
     {
         if (! $admin->isActive() || ! $admin->hasRole(UserRole::Admin)) {

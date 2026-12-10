@@ -425,7 +425,7 @@ export function RuangRawatShell({
 
             <div
                 data-ui="ruangrawat-shell"
-                className="bg-ruangrawat-shell min-h-screen w-full text-[#17252c] antialiased selection:bg-[#17878f]/20"
+                className="bg-ruangrawat-shell min-h-screen w-full overflow-x-clip text-[#17252c] antialiased selection:bg-[#17878f]/20"
             >
                 <a
                     href="#main-content"

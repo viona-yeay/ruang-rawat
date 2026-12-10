@@ -200,40 +200,40 @@
 
 ### Sprint 3 — Dashboard Bento Analitik, SLA, Rating, Ekspor & Quality Polish
 
-- [ ] **`S3-01` | Dashboard Bento Penuh Peran Admin**
+- [x] **`S3-01` | Dashboard Bento Penuh Peran Admin**
   - **Modul / Peran:** Admin · **Prioritas:** `P0` · **Dependensi:** `S2-05`
   - **User Story:** Sebagai Admin, saya ingin memantau seluruh KPI, tren laporan, kepatuhan SLA, dan beban teknisi dalam tampilan *glass bento* yang hidup.
   - **Acceptance Criteria:**
     - 4 Glass KPI Cards, Lollipop Chart `Tren Laporan Kerusakan` (`Hari | Minggu | Bulan`), 180° Segmented Radial Gauge `Tingkat Penyelesaian` (mengecualikan `ditolak`/`dibatalkan`), Dark Spotlight Card `Prioritas Kritis & Kapasitas` (4 slot/teknisi, `Kepatuhan SLA`, dan sorotan bendera invalid / lewat SLA), `Distribusi Status`, `Teknisi Bertugas` (3 pastel tiles dari 7 spesialisasi), serta `Arus Penanganan Laporan` akurat dan ter-update real-time.
 
-- [ ] **`S3-02` | Dashboard Bento Penuh Peran Pelapor & Teknisi**
+- [x] **`S3-02` | Dashboard Bento Penuh Peran Pelapor & Teknisi**
   - **Modul / Peran:** Pelapor & Teknisi · **Prioritas:** `P0` · **Dependensi:** `S2-05`
   - **User Story:** Sebagai Pelapor dan Teknisi, saya ingin dashboard saya menampilkan ringkasan progres, antrean tugas, dan sorotan tiket terkini dengan gaya *glass bento* yang seragam.
   - **Acceptance Criteria:**
     - `Dashboard/Pelapor` menampilkan 4 Glass KPI Cards, laporan aktif beserta chip nama teknisi, Dark Card stepper progres tiket terbaru, daftar laporan diikuti, akses cepat fasilitas populer, dan pengingat rating.
     - `Dashboard/Teknisi` menampilkan 4 Glass KPI Cards, antrean tugas prioritas, 180° Radial Gauge `Tepat SLA` (`submitted_at <= sla_due_at`), Dark Card tugas mendesak/revisi admin, serta halaman `/technician/history`.
 
-- [ ] **`S3-03` | Rating Kepuasan & Ulasan Pelapor**
+- [x] **`S3-03` | Rating Kepuasan & Ulasan Pelapor**
   - **Modul / Peran:** Pelapor & Teknisi · **Prioritas:** `P1` · **Dependensi:** `S2-04`, `S3-02`
   - **User Story:** Sebagai Pelapor, saya ingin memberi bintang dan ulasan setelah fasilitas selesai diperbaiki agar kualitas layanan teknisi terukur.
   - **Acceptance Criteria:**
     - Hanya Pelapor pemilik laporan yang dapat mengirim rating 1–5 & komentar satu kali saat status `selesai` (`POST /reports/{id}/rate`).
     - Rating tampil pada detail laporan, daftar riwayat teknisi (`/technician/history`), dan rata-rata KPI teknisi.
 
-- [ ] **`S3-04` | Ekspor Laporan Multi-Format (CSV, Excel `.xlsx`, PDF)**
+- [x] **`S3-04` | Ekspor Laporan Multi-Format (CSV, Excel `.xlsx`, PDF)**
   - **Modul / Peran:** Admin · **Prioritas:** `P1` · **Dependensi:** `S2-02`
   - **User Story:** Sebagai Admin, saya ingin mengekspor data laporan kerusakan ke CSV, Excel, maupun PDF sesuai filter aktif untuk laporan berkala ke pimpinan kampus.
   - **Acceptance Criteria:**
     - `GET /reports/export` mendukung parameter `format=csv|xlsx|pdf` dengan mewarisi seluruh filter query aktif pada halaman `/reports`.
     - File hasil ekspor terunduh bersih dengan kolom lengkap (kode, tanggal, gedung/ruangan, fasilitas, pelapor, teknisi, prioritas, status, SLA, catatan penyelesaian, rating).
 
-- [ ] **`S3-05` | Audit Responsif Mobile (375px) & Aksesibilitas**
+- [x] **`S3-05` | Audit Responsif Mobile (375px) & Aksesibilitas**
   - **Modul / Peran:** UI / UX · **Prioritas:** `P1` · **Dependensi:** `S3-01`, `S3-02`, `S3-03`
   - **User Story:** Sebagai pengguna di HP maupun laptop, saya ingin seluruh halaman nyaman digunakan tanpa teks terpotong atau tabel pecah.
   - **Acceptance Criteria:**
     - Seluruh halaman, modal, scanner QR, form lapor, dan aksi teknisi teruji di viewport `1440px` dan `375px` tanpa *horizontal overflow* halaman yang tidak disengaja, kontras teks memenuhi WCAG AA, dan fokus keyboard terlihat jelas.
 
-- [ ] **`S3-06` | Regression Test Suite, Verifikasi Migrasi MySQL/TiDB & Final Build**
+- [x] **`S3-06` | Regression Test Suite, Verifikasi Migrasi MySQL/TiDB & Final Build**
   - **Modul / Peran:** QA & Rilis · **Prioritas:** `P0` · **Dependensi:** `S3-01`..`S3-05`
   - **User Story:** Sebagai tim pengembang, saya ingin memastikan seluruh fitur, build frontend, dan portabilitas database ke TiDB terverifikasi sebelum rilis.
   - **Acceptance Criteria:**
@@ -246,12 +246,12 @@
 
 Gunakan daftar periksa ini sebelum memindahkan database dari **MySQL Laragon** lokal ke **TiDB Cloud / self-hosted**:
 
-- [ ] Seluruh migrasi membuat tabel dengan engine `InnoDB`, charset `utf8mb4`, dan collation `utf8mb4_unicode_ci`.
-- [ ] Tidak ada satu pun kolom SQL bertipe `ENUM(...)` di file migrasi; seluruh enum memakai `VARCHAR` dengan validasi PHP Backed Enums.
-- [ ] Seluruh 11 tabel memiliki *explicit Primary Key* (`id` atau `report_date` pada `daily_report_sequences`).
-- [ ] Tidak menggunakan *stored procedures*, *triggers*, *views*, maupun sintaks query non-standar MySQL.
-- [ ] Generator kode tiket `RR-YYYYMMDD-XXXX` memakai tabel `daily_report_sequences` dengan `DB::transaction()` + `lockForUpdate()`.
-- [ ] Variabel lingkungan produksi TiDB (`.env`) dikonfigurasi lengkap: `DB_HOST`, `DB_PORT=4000`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, dan `MYSQL_ATTR_SSL_CA` menunjuk sertifikat CA TLS TiDB.
+- [x] Seluruh migrasi membuat tabel dengan engine `InnoDB`, charset `utf8mb4`, dan collation `utf8mb4_unicode_ci`.
+- [x] Tidak ada satu pun kolom SQL bertipe `ENUM(...)` di file migrasi; seluruh enum memakai `VARCHAR` dengan validasi PHP Backed Enums.
+- [x] Seluruh 11 tabel memiliki *explicit Primary Key* (`id` atau `report_date` pada `daily_report_sequences`).
+- [x] Tidak menggunakan *stored procedures*, *triggers*, *views*, maupun sintaks query non-standar MySQL.
+- [x] Generator kode tiket `RR-YYYYMMDD-XXXX` memakai tabel `daily_report_sequences` dengan `DB::transaction()` + `lockForUpdate()`.
+- [x] Variabel lingkungan produksi TiDB (`.env`) dikonfigurasi lengkap: `DB_HOST`, `DB_PORT=4000`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, dan `MYSQL_ATTR_SSL_CA` menunjuk sertifikat CA TLS TiDB.
 - [ ] Uji coba `php artisan migrate:fresh --seed` berhasil bersih langsung pada instance TiDB target atau database MySQL lokal sebelum rilis.
 
 ---
