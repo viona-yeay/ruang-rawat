@@ -18,11 +18,14 @@ class EnsureUserIsActive
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
-        $isActive = $user instanceof User && (
-            $user->exists
-                ? (bool) User::query()->whereKey($user->getKey())->value('is_active')
-                : $user->isActive()
-        );
+
+        if (! ($user instanceof User)) {
+            return $next($request);
+        }
+
+        $isActive = $user->exists
+            ? (bool) User::query()->whereKey($user->getKey())->value('is_active')
+            : $user->isActive();
 
         if (! $isActive) {
             Auth::guard('web')->logout();

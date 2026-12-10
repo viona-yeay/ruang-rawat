@@ -226,3 +226,52 @@ export type TeknisiDashboardProps = {
     todayLogs: TodayLogEntry[];
     recentRatings: RecentRatingEntry[];
 };
+
+export type MasterDataStatusFilter = 'all' | 'active' | 'inactive';
+
+export type MasterDataSummary = {
+    total: number;
+    active: number;
+    inactive: number;
+};
+
+export type BuildingItem = {
+    id: number;
+    code: string;
+    name: string;
+    floors_count: number | null;
+    description: string | null;
+    is_active: boolean;
+    rooms_count: number;
+    facilities_count: number;
+};
+
+export type BuildingOption = {
+    id: number;
+    code: string;
+    name: string;
+    floors_count: number | null;
+    is_active: boolean;
+};
+
+export type RoomItem = {
+    id: number;
+    building_id: number;
+    building_code: string;
+    building_name: string;
+    building_is_active: boolean;
+    name: string;
+    floor: string;
+    is_active: boolean;
+    facilities_count: number;
+};
+
+export type DamageCategoryItem = {
+    id: number;
+    name: string;
+    slug: string;
+    icon: string;
+    is_active: boolean;
+    facilities_count: number;
+    reports_count: number;
+};

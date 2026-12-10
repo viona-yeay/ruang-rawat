@@ -17,26 +17,68 @@ type NavItem = {
     label: string;
     href: string;
     isOverview?: boolean;
+    matchPrefixes?: string[];
 };
 
 const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
     pelapor: [
         { label: 'Ringkasan', href: '/dashboard', isOverview: true },
-        { label: 'Laporan Saya', href: '/reports' },
-        { label: 'Buat Laporan', href: '/reports/create' },
-        { label: 'Fasilitas & QR', href: '/facilities' },
+        {
+            label: 'Laporan Saya',
+            href: '/reports',
+            matchPrefixes: ['/reports'],
+        },
+        {
+            label: 'Buat Laporan',
+            href: '/reports/create',
+            matchPrefixes: ['/reports/create'],
+        },
+        {
+            label: 'Fasilitas & QR',
+            href: '/facilities',
+            matchPrefixes: ['/facilities'],
+        },
     ],
     admin: [
         { label: 'Ringkasan', href: '/dashboard', isOverview: true },
-        { label: 'Laporan Masuk', href: '/reports' },
-        { label: 'Fasilitas & QR', href: '/admin/facilities' },
-        { label: 'Teknisi', href: '/admin/technicians' },
-        { label: 'Master Data', href: '/admin/buildings' },
+        {
+            label: 'Laporan Masuk',
+            href: '/reports',
+            matchPrefixes: ['/reports'],
+        },
+        {
+            label: 'Fasilitas & QR',
+            href: '/admin/facilities',
+            matchPrefixes: ['/admin/facilities'],
+        },
+        {
+            label: 'Teknisi',
+            href: '/admin/technicians',
+            matchPrefixes: ['/admin/technicians'],
+        },
+        {
+            label: 'Master Data',
+            href: '/admin/buildings',
+            matchPrefixes: [
+                '/admin/buildings',
+                '/admin/rooms',
+                '/admin/categories',
+                '/admin/users',
+            ],
+        },
     ],
     teknisi: [
         { label: 'Ringkasan', href: '/dashboard', isOverview: true },
-        { label: 'Tugas Saya', href: '/technician/tasks' },
-        { label: 'Riwayat Selesai', href: '/technician/history' },
+        {
+            label: 'Tugas Saya',
+            href: '/technician/tasks',
+            matchPrefixes: ['/technician/tasks'],
+        },
+        {
+            label: 'Riwayat Selesai',
+            href: '/technician/history',
+            matchPrefixes: ['/technician/history'],
+        },
     ],
 };
 
@@ -45,16 +87,24 @@ function resolveActiveNavHref(
     pathname: string,
 ): string | null {
     let bestHref: string | null = null;
+    let bestPrefixLength = -1;
 
     for (const item of items) {
-        const matches =
-            item.href === '/dashboard'
-                ? pathname === '/dashboard'
-                : pathname === item.href ||
-                  pathname.startsWith(`${item.href}/`);
+        const prefixes =
+            item.matchPrefixes && item.matchPrefixes.length > 0
+                ? item.matchPrefixes
+                : [item.href];
 
-        if (matches && (!bestHref || item.href.length > bestHref.length)) {
-            bestHref = item.href;
+        for (const prefix of prefixes) {
+            const matches =
+                prefix === '/dashboard'
+                    ? pathname === '/dashboard'
+                    : pathname === prefix || pathname.startsWith(`${prefix}/`);
+
+            if (matches && prefix.length > bestPrefixLength) {
+                bestPrefixLength = prefix.length;
+                bestHref = item.href;
+            }
         }
     }
 
@@ -181,6 +231,7 @@ export function RuangRawatShell({
 
     function handleLogout() {
         setProfileMenuOpen(false);
+        router.flushAll();
         router.post('/logout');
     }
 
