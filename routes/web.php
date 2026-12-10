@@ -12,10 +12,8 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\QrResolveController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ReportWatcherController;
-use App\Models\Report;
 use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function (Request $request) {
@@ -37,6 +35,8 @@ Route::middleware(['auth', 'active'])->group(function () {
         ->name('facilities.active-reports');
     Route::get('/facilities/{facility}', [FacilityDirectoryController::class, 'show'])->name('facilities.show');
 
+    Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+
     Route::middleware('role:pelapor,admin')->group(function () {
         Route::get('/reports/create', [ReportController::class, 'create'])->name('reports.create');
         Route::post('/reports', [ReportController::class, 'store'])->name('reports.store');
@@ -46,13 +46,10 @@ Route::middleware(['auth', 'active'])->group(function () {
         ->name('reports.watch.store');
     Route::delete('/reports/{report}/watch', [ReportWatcherController::class, 'destroy'])
         ->name('reports.watch.destroy');
-
-    // TODO(Task 6): replace placeholder with ReportController
-    Route::get('/reports/{report}', function (Report $report) {
-        Gate::authorize('view', $report);
-
-        return response("Detail laporan {$report->code} segera hadir.", 200);
-    })->name('reports.show');
+    Route::post('/reports/{report}/cancel', [ReportController::class, 'cancel'])
+        ->name('reports.cancel');
+    Route::get('/reports/{report}', [ReportController::class, 'show'])
+        ->name('reports.show');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');

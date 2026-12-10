@@ -486,3 +486,243 @@ export type ReportCreatePageProps = {
     preselectedFacilityId: number | null;
     activeDuplicates: SafeDuplicateReportItem[];
 };
+
+export type ReportPhotoType = 'before' | 'inspection' | 'after';
+
+export type ReportListTab = 'mine' | 'watched';
+
+export type ReportStatusFilter = 'all' | ReportStatus;
+
+export type ReportPriorityFilter = 'all' | ReportPriority;
+
+export type ReportSelectOption<T extends string = string> = {
+    value: T;
+    label: string;
+};
+
+export type ReportListItem = {
+    id: number;
+    code: string;
+    facility_id: number;
+    facility_name: string;
+    facility_asset_code: string;
+    building_code: string | null;
+    building_name: string | null;
+    room_name: string | null;
+    room_floor: string | null;
+    category_name: string | null;
+    category_icon: string | null;
+    location_detail: string;
+    priority: ReportPriority;
+    priority_label: string;
+    status: ReportStatus;
+    status_label: string;
+    description: string;
+    reporter_name: string;
+    is_masked_watcher: boolean;
+    is_owner: boolean;
+    is_watching: boolean;
+    assigned_technician_id: number | null;
+    assigned_technician_name: string | null;
+    assigned_technician_specialty: string | null;
+    sla_due_at: string | null;
+    sla_due_label: string | null;
+    is_overdue: boolean;
+    is_invalid_flagged: boolean;
+    invalid_flag_note: string | null;
+    photos_count: number;
+    created_at: string | null;
+    created_at_label: string | null;
+    created_at_human: string | null;
+    updated_at_human: string | null;
+};
+
+export type PaginationLinkItem = {
+    url: string | null;
+    label: string;
+    active: boolean;
+};
+
+export type PaginatedData<T> = {
+    data: T[];
+    current_page: number;
+    last_page: number;
+    per_page: number;
+    total: number;
+    from: number | null;
+    to: number | null;
+    prev_page_url: string | null;
+    next_page_url: string | null;
+    links: PaginationLinkItem[];
+};
+
+export type PelaporReportsPageProps = {
+    reports: PaginatedData<ReportListItem>;
+    tab: ReportListTab;
+    counts: {
+        mine: number;
+        watched: number;
+    };
+    filters: {
+        tab: ReportListTab;
+        q: string;
+        status: ReportStatusFilter;
+        priority: ReportPriorityFilter;
+    };
+    statusOptions: Array<ReportSelectOption<ReportStatus>>;
+    priorityOptions: Array<ReportSelectOption<ReportPriority>>;
+};
+
+export type AdminReportCategoryOption = {
+    id: number;
+    name: string;
+    icon: string;
+    is_active: boolean;
+};
+
+export type AdminReportTechnicianOption = {
+    id: number;
+    name: string;
+    specialty_label: string;
+    is_active: boolean;
+};
+
+export type AdminReportsPageProps = {
+    reports: PaginatedData<ReportListItem>;
+    filters: {
+        q: string;
+        status: ReportStatusFilter;
+        priority: ReportPriorityFilter;
+        building_id: string;
+        category_id: string;
+        technician_id: string;
+        overdue: boolean;
+    };
+    selectedTechnician: AdminReportTechnicianOption | null;
+    buildings: BuildingOption[];
+    categories: AdminReportCategoryOption[];
+    technicians: AdminReportTechnicianOption[];
+    statusOptions: Array<ReportSelectOption<ReportStatus>>;
+    priorityOptions: Array<ReportSelectOption<ReportPriority>>;
+    summary: {
+        total: number;
+        waiting: number;
+        in_progress: number;
+        overdue: number;
+        invalid_flagged: number;
+        filtered: number;
+    };
+};
+
+export type ReportPhotoItem = {
+    id: number;
+    type: ReportPhotoType;
+    type_label: string;
+    url: string;
+    original_name: string | null;
+    uploader_name: string;
+    created_at: string | null;
+    created_at_label: string | null;
+};
+
+export type ReportLogItem = {
+    id: number;
+    action: string;
+    action_label: string;
+    from_status: ReportStatus | null;
+    from_status_label: string | null;
+    to_status: ReportStatus | null;
+    to_status_label: string | null;
+    actor_name: string;
+    actor_role_label: string;
+    note: string | null;
+    created_at: string | null;
+    created_at_label: string | null;
+    created_at_human: string | null;
+};
+
+export type ReportDetail = {
+    id: number;
+    code: string;
+    location_detail: string;
+    priority: ReportPriority;
+    priority_label: string;
+    status: ReportStatus;
+    status_label: string;
+    is_terminal: boolean;
+    description: string;
+    rejection_reason: string | null;
+    resolution_note: string | null;
+    invalid_flagged_at: string | null;
+    invalid_flagged_at_label: string | null;
+    invalid_flag_note: string | null;
+    is_invalid_flagged: boolean;
+    sla_due_at: string | null;
+    sla_due_label: string | null;
+    is_overdue: boolean;
+    assigned_at: string | null;
+    assigned_at_label: string | null;
+    started_at_label: string | null;
+    submitted_at_label: string | null;
+    resolved_at_label: string | null;
+    rejected_at_label: string | null;
+    cancelled_at: string | null;
+    cancelled_at_label: string | null;
+    rating: number | null;
+    rating_comment: string | null;
+    rated_at_label: string | null;
+    created_at: string | null;
+    created_at_label: string | null;
+    created_at_human: string | null;
+    updated_at_human: string | null;
+    watchers_count: number;
+    facility: {
+        id: number;
+        asset_code: string;
+        name: string;
+        condition_status: FacilityCondition;
+        condition_label: string;
+        is_active: boolean;
+        building_code: string;
+        building_name: string;
+        room_name: string;
+        room_floor: string;
+    };
+    category: {
+        id: number;
+        name: string;
+        icon: string;
+    } | null;
+    reporter: {
+        name: string;
+        email: string | null;
+        identity_number: string | null;
+        phone: string | null;
+        avatar_url: string | null;
+        is_masked: boolean;
+    };
+    assigned_technician: {
+        id: number;
+        name: string;
+        specialty: TechnicianSpecialty | null;
+        specialty_label: string;
+        avatar_url: string | null;
+    } | null;
+};
+
+export type ReportDetailPageProps = {
+    report: ReportDetail;
+    photos: {
+        before: ReportPhotoItem[];
+        inspection: ReportPhotoItem[];
+        after: ReportPhotoItem[];
+    };
+    logs: ReportLogItem[];
+    permissions: {
+        canCancel: boolean;
+        isWatching: boolean;
+        canWatch: boolean;
+        canUnwatch: boolean;
+        isMaskedWatcher: boolean;
+    };
+};
