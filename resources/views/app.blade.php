@@ -2,6 +2,11 @@
     $componentName = (string) ($page['component'] ?? '');
     $isRuangRawatPage = str_starts_with($componentName, 'dashboard/')
         || str_starts_with($componentName, 'profile/')
+        || str_starts_with($componentName, 'admin/')
+        || str_starts_with($componentName, 'facilities/')
+        || str_starts_with($componentName, 'reports/')
+        || str_starts_with($componentName, 'technician/')
+        || str_starts_with($componentName, 'notifications/')
         || in_array($componentName, [
             'auth/login',
             'auth/register',

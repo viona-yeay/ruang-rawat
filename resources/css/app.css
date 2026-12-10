@@ -212,3 +212,14 @@
     color: #ffffff;
     box-shadow: 0 12px 28px rgba(18, 44, 52, 0.16);
 }
+
+@media print {
+    @page {
+        size: A4 portrait;
+        margin: 12mm;
+    }
+
+    body {
+        background: #ffffff;
+    }
+}

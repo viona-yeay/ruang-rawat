@@ -2,9 +2,14 @@
 
 namespace App\Providers;
 
+use App\Models\Building;
+use App\Models\DamageCategory;
+use App\Models\Room;
+use App\Policies\MasterDataPolicy;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -24,6 +29,17 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        $this->registerPolicies();
+    }
+
+    /**
+     * Register explicit model-to-policy bindings that do not match Laravel conventions.
+     */
+    protected function registerPolicies(): void
+    {
+        Gate::policy(Building::class, MasterDataPolicy::class);
+        Gate::policy(Room::class, MasterDataPolicy::class);
+        Gate::policy(DamageCategory::class, MasterDataPolicy::class);
     }
 
     /**

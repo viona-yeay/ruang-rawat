@@ -17,10 +17,19 @@ const RUANGRAWAT_AUTH_COMPONENTS = new Set([
     'auth/reset-password',
 ]);
 
+const RUANGRAWAT_PREFIXES = [
+    'dashboard/',
+    'profile/',
+    'admin/',
+    'facilities/',
+    'reports/',
+    'technician/',
+    'notifications/',
+];
+
 function isRuangRawatComponent(name: string): boolean {
     return (
-        name.startsWith('dashboard/') ||
-        name.startsWith('profile/') ||
+        RUANGRAWAT_PREFIXES.some((prefix) => name.startsWith(prefix)) ||
         RUANGRAWAT_AUTH_COMPONENTS.has(name)
     );
 }

@@ -38,7 +38,7 @@
 
 ### Sprint 0 — Pengarsipan Referensi, Fondasi Laravel 13 & Glass UI Shell
 
-- [ ] **`S0-01` | Fondasi Proyek & Pengarsipan Referensi**
+- [x] **`S0-01` | Fondasi Proyek & Pengarsipan Referensi**
   - **Modul / Peran:** Infrastruktur · **Prioritas:** `P0` · **Dependensi:** —
   - **User Story:** Sebagai developer, saya ingin proyek Laravel 13 + Inertia React (TS) + Tailwind v4 + Laravel Reverb terpasang rapi di Laragon dan terhubung ke MySQL lokal agar seluruh fitur dibangun di atas fondasi resmi.
   - **Acceptance Criteria:**
@@ -47,7 +47,7 @@
     - Database MySQL `ruangrawat` di Laragon terhubung; `config/database.php` mendukung `MYSQL_ATTR_SSL_CA` via `.env` untuk migrasi TiDB.
     - Skrip `composer run dev` dapat menjalankan web server, Reverb (`reverb:start`), dan Vite (`npm.cmd run dev`).
 
-- [ ] **`S0-02` | Skema Migrasi Portabel MySQL → TiDB (11 Tabel) & Seeder Kampus**
+- [x] **`S0-02` | Skema Migrasi Portabel MySQL → TiDB (11 Tabel) & Seeder Kampus**
   - **Modul / Peran:** Database & Domain · **Prioritas:** `P0` · **Dependensi:** `S0-01`
   - **User Story:** Sebagai sistem, saya membutuhkan 11 tabel database portabel MySQL/TiDB beserta data awal kampus agar aplikasi langsung siap diuji.
   - **Acceptance Criteria:**
@@ -55,7 +55,7 @@
     - Seluruh indeks komposit pada `reports`, `report_logs`, `report_photos`, dan `report_watchers` terbentuk.
     - Database seeder membuat akun demo untuk `pelapor`, `admin`, dan beberapa `teknisi` (termasuk *Budi Santoso* spesialisasi `elektronik_vending`), plus gedung, ruangan, kategori, dan fasilitas sampel termasuk **Vending Machine Gedung A Lantai 1 (`VM-GDA-01`)**.
 
-- [ ] **`S0-03` | Autentikasi, Middleware Role & Policies Dasar**
+- [x] **`S0-03` | Autentikasi, Middleware Role & Policies Dasar**
   - **Modul / Peran:** Keamanan & Auth · **Prioritas:** `P0` · **Dependensi:** `S0-02`
   - **User Story:** Sebagai pengguna, saya harus login sesuai peran saya agar hak akses Pelapor, Admin, dan Teknisi terisolasi aman.
   - **Acceptance Criteria:**
@@ -64,21 +64,21 @@
     - Middleware `role:...` menolak akses lintas peran dengan HTTP `403`.
     - Login mempertahankan *intended redirect* (krusial untuk alur scan `/qr/{qr_token}`).
 
-- [ ] **`S0-04` | Implementasi `AppShell` Glass & UI Kit (`Dashboard-dribble.html`)**
+- [x] **`S0-04` | Implementasi `AppShell` Glass & UI Kit (`Dashboard-dribble.html`)**
   - **Modul / Peran:** UI Design System · **Prioritas:** `P0` · **Dependensi:** `S0-01`, `S0-03`
   - **User Story:** Sebagai pengguna di ketiga peran, saya ingin merasakan tampilan *glassmorphism + bento* yang konsisten dengan navigasi top-pill sesuai peran saya.
   - **Acceptance Criteria:**
     - Google Font `Outfit` & `tabular-nums`, shell gradient teal-slate, top navigation pill dinamis (`Pelapor`, `Admin`, `Teknisi`), search pill kanan, lonceng notifikasi, dan dropdown profil berfungsi.
     - Komponen reusable tersedia: `GlassKpiCard`, `BentoCard`, `DarkSpotlightCard`, `StatusBadge` (8 status), `PriorityBadge`, `LiveStatusPill`, `Modal/Drawer`, dan `Toast`.
 
-- [ ] **`S0-05` | Halaman Auth (`/login`, `/register`) & Profil (`/profile`)**
+- [x] **`S0-05` | Halaman Auth (`/login`, `/register`) & Profil (`/profile`)**
   - **Modul / Peran:** Auth & Profil · **Prioritas:** `P1` · **Dependensi:** `S0-04`
   - **User Story:** Sebagai pengguna, saya ingin halaman masuk, daftar, dan pengelolaan profil saya menyatu dengan gaya visual RuangRawat.
   - **Acceptance Criteria:**
     - Halaman `/login` dan `/register` memakai latar gradient shell + kartu kaca/putih terpusat dalam Bahasa Indonesia.
     - Halaman `/profile` mendukung edit nama, nomor telepon, NIM/NIP, avatar, dan ubah password.
 
-- [ ] **`S0-06` | Fondasi Automated Testing (MySQL & SQLite)**
+- [x] **`S0-06` | Fondasi Automated Testing (MySQL & SQLite)**
   - **Modul / Peran:** QA / Testing · **Prioritas:** `P0` · **Dependensi:** `S0-03`
   - **User Story:** Sebagai developer, saya ingin fondasi test otomatis untuk memvalidasi regresi sejak awal sprint.
   - **Acceptance Criteria:**
@@ -89,21 +89,21 @@
 
 ### Sprint 1 — Master Data Kampus, QR Code & Pelaporan Inti
 
-- [ ] **`S1-01` | CRUD Master Data Admin (Gedung, Ruangan, Kategori Kerusakan)**
+- [x] **`S1-01` | CRUD Master Data Admin (Gedung, Ruangan, Kategori Kerusakan)**
   - **Modul / Peran:** Admin · **Prioritas:** `P0` · **Dependensi:** `S0-04`, `S0-06`
   - **User Story:** Sebagai Admin, saya ingin mengelola data gedung, ruangan/lantai, dan kategori kerusakan agar pelaporan terstruktur rapi.
   - **Acceptance Criteria:**
     - Halaman CRUD `/admin/buildings`, `/admin/rooms`, dan `/admin/categories` mendukung tambah, ubah, pencarian, serta aktif/nonaktif dengan validasi server & toast umpan balik.
     - Kategori kerusakan menyimpan nama, slug unik, dan ikon Lucide (tanpa field SLA per kategori).
 
-- [ ] **`S1-02` | CRUD Fasilitas/Aset & Generator + Cetak Label QR Massal**
+- [x] **`S1-02` | CRUD Fasilitas/Aset & Generator + Cetak Label QR Massal**
   - **Modul / Peran:** Admin · **Prioritas:** `P0` · **Dependensi:** `S1-01`
   - **User Story:** Sebagai Admin, saya ingin mengelola fasilitas kampus dan mencetak label QR Code massal untuk ditempel pada setiap aset seperti Vending Machine Lantai 1.
   - **Acceptance Criteria:**
     - CRUD `/admin/facilities` menghasilkan `qr_token` UUID unik otomatis per aset, menampilkan `condition_status` sebagai badge *read-only* hasil sinkronisasi sistem.
     - Tersedia unduh QR satuan (PNG/SVG) dan halaman `/admin/facilities/qr-print` berlayout grid siap cetak A4 berisi QR Code, kode aset, nama fasilitas, dan lokasi gedung/ruangan.
 
-- [ ] **`S1-03` | Manajemen Akun Teknisi & Pengguna oleh Admin**
+- [x] **`S1-03` | Manajemen Akun Teknisi & Pengguna oleh Admin**
   - **Modul / Peran:** Admin · **Prioritas:** `P0` · **Dependensi:** `S0-03`, `S0-04`
   - **User Story:** Sebagai Admin, saya ingin menambah akun teknisi beserta spesialisasinya serta mengelola status aktif akun pengguna dengan aman.
   - **Acceptance Criteria:**
@@ -111,7 +111,7 @@
     - `/admin/users` mendukung manajemen akun pengguna dan penambahan akun `admin` baru; Admin tidak bisa menonaktifkan/menurunkan perannya sendiri.
     - Penonaktifan atau perubahan peran teknisi yang masih memegang tugas aktif (`ditugaskan`, `dalam_perbaikan`, `tertunda`, `menunggu_konfirmasi`) diblokir (HTTP 422) dengan pesan jumlah tugas aktif + tautan filter `/reports?technician_id={id}`.
 
-- [ ] **`S1-04` | Flow Scan QR (`/qr/{qr_token}`), Scanner Kamera & Halaman Shared `/facilities/{facility}`**
+- [x] **`S1-04` | Flow Scan QR (`/qr/{qr_token}`), Scanner Kamera & Halaman Shared `/facilities/{facility}`**
   - **Modul / Peran:** Pelapor / Admin / Teknisi · **Prioritas:** `P0` · **Dependensi:** `S1-02`
   - **User Story:** Sebagai pengguna kampus, saya ingin memindai QR Code pada fasilitas dan langsung diarahkan ke halaman yang sesuai dengan peran saya.
   - **Acceptance Criteria:**
@@ -119,21 +119,21 @@
     - Endpoint `/qr/{qr_token}` mengarahkan Guest -> `/login` (intended), Pelapor -> `/reports/create?facility={id}`, Teknisi -> langsung ke `/reports/{id}` jika punya tepat 1 tugas aktif pada aset itu atau `/facilities/{facility}` jika 0 / >1 / tugas orang lain, dan Admin -> `/facilities/{facility}`.
     - Halaman `/facilities/{facility}` menerapkan `FacilityPolicy@view` dengan menyembunyikan PII pelapor dari non-Admin dan menjaga agar Teknisi tidak bisa membuka tiket yang bukan miliknya.
 
-- [ ] **`S1-05` | Form Buat Laporan Kerusakan + Upload Multi-Foto `before`**
+- [x] **`S1-05` | Form Buat Laporan Kerusakan + Upload Multi-Foto `before`**
   - **Modul / Peran:** Pelapor · **Prioritas:** `P0` · **Dependensi:** `S1-02`, `S1-04`
   - **User Story:** Sebagai Pelapor, saya ingin melaporkan kerusakan fasilitas kampus dengan mudah melalui form atau hasil scan QR beserta foto bukti kerusakan.
   - **Acceptance Criteria:**
     - Form `/reports/create` mendukung pemilih bertingkat Gedung → Ruangan → Fasilitas (auto-fill jika dari `?facility=`), `location_detail`, `damage_category_id`, `priority`, `description`, serta upload 0–3 foto `before` (maks 5 MB/file, `jpg/jpeg/png/webp`).
     - Backend menghasilkan kode `RR-YYYYMMDD-XXXX` secara atomik via `daily_report_sequences` (`lockForUpdate`), menghitung `sla_due_at` (`4j/24j/72j`), menyinkronkan `facilities.condition_status` via `FacilityConditionService`, dan mencatat `report_logs` (`created`).
 
-- [ ] **`S1-06` | Deteksi Laporan Duplikat & Fitur "Ikuti Laporan" (`report_watchers`)**
+- [x] **`S1-06` | Deteksi Laporan Duplikat & Fitur "Ikuti Laporan" (`report_watchers`)**
   - **Modul / Peran:** Pelapor · **Prioritas:** `P0` · **Dependensi:** `S1-05`
   - **User Story:** Sebagai Pelapor, saya ingin tahu jika kerusakan pada aset yang kupilih sudah pernah dilaporkan agar saya cukup mengikutinya tanpa membuat tiket ganda.
   - **Acceptance Criteria:**
     - Memilih fasilitas yang memiliki laporan aktif memunculkan kartu peringatan aman berisi kode, status, prioritas, kategori, lokasi, ringkasan deskripsi (maks 160 karakter), waktu, dan nama teknisi—**tanpa** PII pelapor awal maupun foto.
     - Tombol **"Ikuti Laporan Ini"** (`POST /reports/{id}/watch`) menambahkan user ke `report_watchers`; opsi **"Tetap Buat Laporan Baru"** tetap tersedia.
 
-- [ ] **`S1-07` | Daftar Laporan Pelapor, Pembatalan (`dibatalkan`) & Detail + Timeline**
+- [x] **`S1-07` | Daftar Laporan Pelapor, Pembatalan (`dibatalkan`) & Detail + Timeline**
   - **Modul / Peran:** Pelapor · **Prioritas:** `P0` · **Dependensi:** `S1-05`, `S1-06`
   - **User Story:** Sebagai Pelapor, saya ingin memantau daftar laporan saya maupun yang saya ikuti, membatalkan tiket yang salah input saat masih `Menunggu`, dan melihat linimasa progresnya.
   - **Acceptance Criteria:**

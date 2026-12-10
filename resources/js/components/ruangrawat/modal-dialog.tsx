@@ -27,8 +27,9 @@ export function ModalDialog({
             <DialogPrimitive.Portal>
                 <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-[#0d242c]/55 backdrop-blur-xs data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
                 <DialogPrimitive.Content
+                    {...(!description ? { 'aria-describedby': undefined } : {})}
                     className={cn(
-                        'fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-[22px] border border-white/85 bg-white p-6 text-[#17252c] shadow-[0_20px_50px_rgba(12,35,42,0.22)] focus:outline-none',
+                        'fixed top-1/2 left-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-[22px] border border-white/85 bg-white p-6 text-[#17252c] shadow-[0_20px_50px_rgba(12,35,42,0.22)] focus:outline-none',
                         maxWidthClass,
                     )}
                 >

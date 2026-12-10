@@ -92,7 +92,7 @@ class DashboardController extends Controller
 
         $popularFacilities = Facility::query()
             ->with(['room.building'])
-            ->where('is_active', true)
+            ->activeHierarchy()
             ->withCount('reports')
             ->orderByDesc('reports_count')
             ->orderBy('id')
