@@ -1,5 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { ArrowLeft, Printer, RotateCcw } from 'lucide-react';
+import { ArrowLeft, Printer, RotateCcw, X } from 'lucide-react';
 import { useEffect } from 'react';
 import {
     QrCodeSvgImage,
@@ -10,6 +10,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import type {
     BuildingOption,
+    FacilityCondition,
     FacilityConditionFilter,
     FacilityItem,
     MasterDataStatusFilter,
@@ -26,6 +27,17 @@ type Props = {
         status: MasterDataStatusFilter;
         only_active: boolean;
     };
+};
+
+const CONDITION_LABELS: Record<FacilityCondition, string> = {
+    normal: 'Normal',
+    rusak: 'Rusak',
+    dalam_perbaikan: 'Dalam Perbaikan',
+};
+
+const STATUS_LABELS: Record<Exclude<MasterDataStatusFilter, 'all'>, string> = {
+    active: 'Aktif',
+    inactive: 'Nonaktif',
 };
 
 export default function AdminFacilitiesQrPrintPage({
@@ -56,7 +68,9 @@ export default function AdminFacilitiesQrPrintPage({
         const nextOnlyActive = next.only_active ?? filters.only_active;
         const nextQuery = next.q ?? filters.q;
         const nextCondition = next.condition ?? filters.condition;
-        const nextStatus = next.status ?? filters.status;
+        const nextStatus = nextOnlyActive
+            ? 'all'
+            : (next.status ?? filters.status);
 
         if (nextIds.length > 0) {
             params.ids = nextIds.join(',');
@@ -89,16 +103,97 @@ export default function AdminFacilitiesQrPrintPage({
         });
     }
 
+    function resetAllFilters() {
+        navigateWithPrintFilters({
+            ids: [],
+            building_id: '',
+            only_active: false,
+            q: '',
+            condition: 'all',
+            status: 'all',
+        });
+    }
+
     const activeBuilding = buildings.find(
         (building) => String(building.id) === filters.building_id,
     );
+
+    const activeFilterChips: Array<{
+        key: string;
+        label: string;
+        onRemove: () => void;
+    }> = [];
+
+    if (filters.ids.length > 0) {
+        activeFilterChips.push({
+            key: 'ids',
+            label: `Pilihan: ${filters.ids.length} fasilitas`,
+            onRemove: () => navigateWithPrintFilters({ ids: [] }),
+        });
+    }
+
+    if (filters.q !== '') {
+        activeFilterChips.push({
+            key: 'q',
+            label: `Cari: "${filters.q}"`,
+            onRemove: () => navigateWithPrintFilters({ q: '' }),
+        });
+    }
+
+    if (filters.condition !== 'all') {
+        activeFilterChips.push({
+            key: 'condition',
+            label: `Kondisi: ${CONDITION_LABELS[filters.condition]}`,
+            onRemove: () => navigateWithPrintFilters({ condition: 'all' }),
+        });
+    }
+
+    if (filters.status !== 'all') {
+        activeFilterChips.push({
+            key: 'status',
+            label: `Status: ${STATUS_LABELS[filters.status]}`,
+            onRemove: () => navigateWithPrintFilters({ status: 'all' }),
+        });
+    }
+
     const hasFilters =
-        filters.ids.length > 0 ||
+        activeFilterChips.length > 0 ||
         filters.building_id !== '' ||
-        filters.only_active ||
-        filters.q !== '' ||
-        filters.condition !== 'all' ||
-        filters.status !== 'all';
+        filters.only_active;
+
+    const sheetSummaryParts: string[] = [];
+
+    if (activeBuilding) {
+        sheetSummaryParts.push(
+            `${activeBuilding.code} · ${activeBuilding.name}`,
+        );
+    } else if (filters.ids.length > 0) {
+        sheetSummaryParts.push(`${filters.ids.length} fasilitas dipilih`);
+    } else {
+        sheetSummaryParts.push('Seluruh gedung');
+    }
+
+    if (activeBuilding && filters.ids.length > 0) {
+        sheetSummaryParts.push(`${filters.ids.length} fasilitas dipilih`);
+    }
+
+    if (filters.q !== '') {
+        sheetSummaryParts.push(`Cari: "${filters.q}"`);
+    }
+
+    if (filters.condition !== 'all') {
+        sheetSummaryParts.push(
+            `Kondisi: ${CONDITION_LABELS[filters.condition]}`,
+        );
+    }
+
+    if (filters.only_active) {
+        sheetSummaryParts.push('Hanya aktif');
+    } else if (filters.status !== 'all') {
+        sheetSummaryParts.push(`Status: ${STATUS_LABELS[filters.status]}`);
+    }
+
+    const sheetSummaryText = sheetSummaryParts.join(' · ');
 
     return (
         <>
@@ -106,111 +201,132 @@ export default function AdminFacilitiesQrPrintPage({
 
             <div className="min-h-screen bg-[#f3f6f7] text-[#17252c] antialiased print:min-h-0 print:bg-white">
                 <header className="sticky top-0 z-20 border-b border-[#dce6e9] bg-white/95 backdrop-blur-md print:hidden">
-                    <div className="mx-auto flex max-w-[210mm] flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
-                        <div className="flex flex-wrap items-center gap-2.5">
-                            <Link
-                                href="/admin/facilities"
-                                className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#d6e1e4] bg-white px-4 text-[13px] font-medium text-[#1b3942] transition-colors hover:bg-[#f1f5f6] focus-visible:ring-2 focus-visible:ring-[#17878f] focus-visible:outline-none"
-                            >
-                                <ArrowLeft
-                                    aria-hidden="true"
-                                    className="h-4 w-4"
-                                />
-                                <span>Kembali</span>
-                            </Link>
-
-                            <span className="rounded-full bg-[#eaf6f6] px-3 py-1.5 text-[12px] font-medium text-[#176c74] tabular-nums">
-                                {facilities.length} label QR
-                            </span>
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-3">
-                            <div className="w-48">
-                                <label
-                                    htmlFor="qr-print-building-filter"
-                                    className="sr-only"
+                    <div className="mx-auto max-w-[210mm] px-4 py-3.5 sm:px-6">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div className="flex flex-wrap items-center gap-2.5">
+                                <Link
+                                    href="/admin/facilities"
+                                    className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#d6e1e4] bg-white px-4 text-[13px] font-medium text-[#1b3942] transition-colors hover:bg-[#f1f5f6] focus-visible:ring-2 focus-visible:ring-[#17878f] focus-visible:outline-none"
                                 >
-                                    Filter gedung untuk cetak QR
-                                </label>
-                                <select
-                                    id="qr-print-building-filter"
-                                    value={filters.building_id}
-                                    onChange={(event) =>
-                                        navigateWithPrintFilters({
-                                            ids: [],
-                                            building_id: event.target.value,
-                                        })
-                                    }
-                                    className="h-11 w-full rounded-[12px] border border-[#d6e1e4] bg-[#f8fbfc] px-3 text-[13px] text-[#17252c] focus-visible:border-[#17878f] focus-visible:bg-white focus-visible:ring-3 focus-visible:ring-[#17878f]/20 focus-visible:outline-none"
-                                >
-                                    <option value="">Semua Gedung</option>
-                                    {buildings.map((building) => (
-                                        <option
-                                            key={building.id}
-                                            value={String(building.id)}
-                                        >
-                                            {building.code} · {building.name}
-                                        </option>
-                                    ))}
-                                </select>
+                                    <ArrowLeft
+                                        aria-hidden="true"
+                                        className="h-4 w-4"
+                                    />
+                                    <span>Kembali</span>
+                                </Link>
+
+                                <span className="rounded-full bg-[#eaf6f6] px-3 py-1.5 text-[12px] font-medium text-[#176c74] tabular-nums">
+                                    {facilities.length} label QR
+                                </span>
                             </div>
 
-                            <div className="flex items-center gap-2">
-                                <Checkbox
-                                    id="qr-print-only-active"
-                                    checked={filters.only_active}
-                                    onCheckedChange={(checked) =>
-                                        navigateWithPrintFilters({
-                                            only_active: checked === true,
-                                        })
-                                    }
-                                    className="border-[#9fb1b7] data-[state=checked]:border-[#176c74] data-[state=checked]:bg-[#176c74]"
-                                />
-                                <Label
-                                    htmlFor="qr-print-only-active"
-                                    className="cursor-pointer text-[12.5px] font-medium text-[#1a2c33]"
-                                >
-                                    Hanya aktif
-                                </Label>
-                            </div>
+                            <div className="flex flex-wrap items-center gap-3">
+                                <div className="w-48">
+                                    <label
+                                        htmlFor="qr-print-building-filter"
+                                        className="sr-only"
+                                    >
+                                        Filter gedung untuk cetak QR
+                                    </label>
+                                    <select
+                                        id="qr-print-building-filter"
+                                        value={filters.building_id}
+                                        onChange={(event) =>
+                                            navigateWithPrintFilters({
+                                                ids: [],
+                                                building_id: event.target.value,
+                                            })
+                                        }
+                                        className="h-11 w-full rounded-[12px] border border-[#d6e1e4] bg-[#f8fbfc] px-3 text-[13px] text-[#17252c] focus-visible:border-[#17878f] focus-visible:bg-white focus-visible:ring-3 focus-visible:ring-[#17878f]/20 focus-visible:outline-none"
+                                    >
+                                        <option value="">Semua Gedung</option>
+                                        {buildings.map((building) => (
+                                            <option
+                                                key={building.id}
+                                                value={String(building.id)}
+                                            >
+                                                {building.code} ·{' '}
+                                                {building.name}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
 
-                            {hasFilters ? (
+                                <div className="flex items-center gap-2">
+                                    <Checkbox
+                                        id="qr-print-only-active"
+                                        checked={filters.only_active}
+                                        onCheckedChange={(checked) =>
+                                            navigateWithPrintFilters({
+                                                only_active: checked === true,
+                                                status: 'all',
+                                            })
+                                        }
+                                        className="border-[#9fb1b7] data-[state=checked]:border-[#176c74] data-[state=checked]:bg-[#176c74]"
+                                    />
+                                    <Label
+                                        htmlFor="qr-print-only-active"
+                                        className="cursor-pointer text-[12.5px] font-medium text-[#1a2c33]"
+                                    >
+                                        Hanya aktif
+                                    </Label>
+                                </div>
+
+                                {hasFilters ? (
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        onClick={resetAllFilters}
+                                        className="h-11 rounded-full border-[#d6e1e4] bg-white px-4 text-[12.5px] text-[#1b3942] hover:bg-[#f1f5f6]"
+                                    >
+                                        <RotateCcw
+                                            aria-hidden="true"
+                                            className="h-3.5 w-3.5"
+                                        />
+                                        <span>Semua Aset</span>
+                                    </Button>
+                                ) : null}
+
                                 <Button
                                     type="button"
-                                    variant="outline"
-                                    onClick={() =>
-                                        navigateWithPrintFilters({
-                                            ids: [],
-                                            building_id: '',
-                                            only_active: false,
-                                            q: '',
-                                            condition: 'all',
-                                            status: 'all',
-                                        })
-                                    }
-                                    className="h-11 rounded-full border-[#d6e1e4] bg-white px-4 text-[12.5px] text-[#1b3942] hover:bg-[#f1f5f6]"
+                                    disabled={facilities.length === 0}
+                                    onClick={() => window.print()}
+                                    className="min-h-[44px] rounded-full bg-[#183842] px-5 text-[13px] font-medium text-white shadow-[0_4px_14px_rgba(24,56,66,0.16)] hover:bg-[#1f4956]"
                                 >
-                                    <RotateCcw
+                                    <Printer
                                         aria-hidden="true"
-                                        className="h-3.5 w-3.5"
+                                        className="h-4 w-4"
                                     />
-                                    <span>Semua Aset</span>
+                                    <span>Cetak Label QR</span>
                                 </Button>
-                            ) : null}
-
-                            <Button
-                                type="button"
-                                disabled={facilities.length === 0}
-                                onClick={() => window.print()}
-                                className="min-h-[44px] rounded-full bg-[#183842] px-5 text-[13px] font-medium text-white shadow-[0_4px_14px_rgba(24,56,66,0.16)] hover:bg-[#1f4956]"
-                            >
-                                <Printer
-                                    aria-hidden="true"
-                                    className="h-4 w-4"
-                                />
-                                <span>Cetak Label QR</span>
-                            </Button>
+                            </div>
                         </div>
+
+                        {activeFilterChips.length > 0 ? (
+                            <div
+                                aria-label="Filter aktif dari daftar fasilitas"
+                                className="mt-3 flex flex-wrap items-center gap-2 border-t border-[#edf2f4] pt-2.5"
+                            >
+                                <span className="text-[11.5px] font-medium text-[#566b72]">
+                                    Filter aktif:
+                                </span>
+                                {activeFilterChips.map((chip) => (
+                                    <button
+                                        key={chip.key}
+                                        type="button"
+                                        onClick={chip.onRemove}
+                                        aria-label={`Hapus filter ${chip.label}`}
+                                        className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border border-[#cde5e7] bg-[#eaf6f6] px-3 py-1 text-[12px] font-medium text-[#176c74] transition-colors hover:bg-[#d8eff0] focus-visible:ring-2 focus-visible:ring-[#17878f] focus-visible:outline-none"
+                                    >
+                                        <span>{chip.label}</span>
+                                        <X
+                                            aria-hidden="true"
+                                            className="h-3.5 w-3.5"
+                                        />
+                                    </button>
+                                ))}
+                            </div>
+                        ) : null}
                     </div>
                 </header>
 
@@ -232,13 +348,7 @@ export default function AdminFacilitiesQrPrintPage({
                                 <p className="font-medium text-[#17252c]">
                                     {facilities.length} label siap cetak
                                 </p>
-                                <p>
-                                    {activeBuilding
-                                        ? `${activeBuilding.code} · ${activeBuilding.name}`
-                                        : filters.ids.length > 0
-                                          ? 'Pilihan khusus'
-                                          : 'Seluruh gedung'}
-                                </p>
+                                <p>{sheetSummaryText}</p>
                             </div>
                         </div>
 
@@ -248,24 +358,16 @@ export default function AdminFacilitiesQrPrintPage({
                                     Tidak ada fasilitas yang siap dicetak
                                 </p>
                                 <p className="mt-1 text-[13px] text-[#566b72]">
-                                    Ubah filter gedung atau aktifkan semua
-                                    fasilitas untuk menampilkan label QR.
+                                    Ubah filter gedung, hapus filter aktif, atau
+                                    aktifkan semua fasilitas untuk menampilkan
+                                    label QR.
                                 </p>
                                 <div className="mt-4 flex flex-wrap justify-center gap-2">
                                     {hasFilters ? (
                                         <Button
                                             type="button"
                                             variant="outline"
-                                            onClick={() =>
-                                                navigateWithPrintFilters({
-                                                    ids: [],
-                                                    building_id: '',
-                                                    only_active: false,
-                                                    q: '',
-                                                    condition: 'all',
-                                                    status: 'all',
-                                                })
-                                            }
+                                            onClick={resetAllFilters}
                                             className="h-11 rounded-full border-[#d6e1e4] bg-white px-5 text-[13px] text-[#1b3942]"
                                         >
                                             Tampilkan Semua Fasilitas

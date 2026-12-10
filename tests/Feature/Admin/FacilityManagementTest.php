@@ -318,3 +318,79 @@ test('admin can open printable a4 qr sheet filtered by ids, building_id, and onl
             ->where('facilities.1.id', $facA2Inactive->id)
         );
 });
+
+test('qr print harmonizes status and only_active filters without contradictory empty results', function () {
+    $admin = User::factory()->admin()->create();
+
+    $building = Building::factory()->create(['code' => 'GD-A', 'name' => 'Gedung A']);
+    $room = Room::factory()->for($building)->create(['name' => 'Lobi Utama', 'floor' => 'Lantai 1']);
+
+    $activeNormal = Facility::factory()->for($room)->create([
+        'asset_code' => 'AST-101',
+        'name' => 'Vending Machine Lantai 1',
+        'condition_status' => FacilityCondition::Normal,
+        'is_active' => true,
+    ]);
+    $activeBroken = Facility::factory()->for($room)->create([
+        'asset_code' => 'AST-102',
+        'name' => 'Vending Machine Lantai 2',
+        'condition_status' => FacilityCondition::Rusak,
+        'is_active' => true,
+    ]);
+    $inactiveFacility = Facility::factory()->for($room)->create([
+        'asset_code' => 'AST-103',
+        'name' => 'Dispenser Nonaktif',
+        'condition_status' => FacilityCondition::Normal,
+        'is_active' => false,
+    ]);
+
+    // Contradictory ?status=inactive&only_active=1 must let only_active supersede status and return active facilities
+    $this->actingAs($admin)
+        ->get('/admin/facilities/qr-print?status=inactive&only_active=1')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/facilities/qr-print')
+            ->has('facilities', 2)
+            ->where('facilities.0.id', $activeNormal->id)
+            ->where('facilities.1.id', $activeBroken->id)
+            ->where('filters.only_active', true)
+            ->where('filters.status', 'all')
+        );
+
+    // ?status=active without explicit only_active harmonizes to only_active=true and status=all
+    $this->actingAs($admin)
+        ->get('/admin/facilities/qr-print?status=active')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/facilities/qr-print')
+            ->has('facilities', 2)
+            ->where('facilities.0.id', $activeNormal->id)
+            ->where('facilities.1.id', $activeBroken->id)
+            ->where('filters.only_active', true)
+            ->where('filters.status', 'all')
+        );
+
+    // ?status=inactive alone filters inactive facilities and exposes status=inactive
+    $this->actingAs($admin)
+        ->get('/admin/facilities/qr-print?status=inactive')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/facilities/qr-print')
+            ->has('facilities', 1)
+            ->where('facilities.0.id', $inactiveFacility->id)
+            ->where('filters.only_active', false)
+            ->where('filters.status', 'inactive')
+        );
+
+    // Forwarded search and condition filters remain accurately reflected in props
+    $this->actingAs($admin)
+        ->get('/admin/facilities/qr-print?q=Vending&condition=rusak')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/facilities/qr-print')
+            ->has('facilities', 1)
+            ->where('facilities.0.id', $activeBroken->id)
+            ->where('filters.q', 'Vending')
+            ->where('filters.condition', 'rusak')
+        );
+});

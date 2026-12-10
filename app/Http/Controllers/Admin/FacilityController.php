@@ -176,9 +176,27 @@ class FacilityController extends Controller
         $selectedIds = $this->parseSelectedIds($request->input('ids'));
 
         $rawOnlyActive = $request->input('only_active');
-        $onlyActive = ($rawOnlyActive !== null && $rawOnlyActive !== '')
-            ? filter_var($rawOnlyActive, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) === true
-            : false;
+        $parsedOnlyActive = ($rawOnlyActive !== null && $rawOnlyActive !== '')
+            ? filter_var($rawOnlyActive, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE)
+            : null;
+
+        $status = $filters['status'];
+
+        if ($parsedOnlyActive === true) {
+            $onlyActive = true;
+            $status = 'all';
+        } elseif ($parsedOnlyActive === false) {
+            $onlyActive = false;
+
+            if ($status === 'active') {
+                $status = 'all';
+            }
+        } elseif ($status === 'active') {
+            $onlyActive = true;
+            $status = 'all';
+        } else {
+            $onlyActive = false;
+        }
 
         $query = Facility::query()
             ->with([
@@ -196,7 +214,7 @@ class FacilityController extends Controller
             $filters['search'],
             $filters['building_id'],
             $filters['condition_enum'],
-            $filters['status'],
+            $status,
         );
 
         if ($onlyActive) {
@@ -218,7 +236,7 @@ class FacilityController extends Controller
                 'q' => $filters['search'],
                 'building_id' => $filters['building_id'] !== null ? (string) $filters['building_id'] : '',
                 'condition' => $filters['condition'],
-                'status' => $filters['status'],
+                'status' => $status,
                 'only_active' => $onlyActive,
             ],
         ]);
