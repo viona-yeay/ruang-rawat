@@ -38,7 +38,7 @@
 
 ### Sprint 0 — Pengarsipan Referensi, Fondasi Laravel 13 & Glass UI Shell
 
-- [ ] **`S0-01` | Fondasi Proyek & Pengarsipan Referensi**
+- [x] **`S0-01` | Fondasi Proyek & Pengarsipan Referensi**
   - **Modul / Peran:** Infrastruktur · **Prioritas:** `P0` · **Dependensi:** —
   - **User Story:** Sebagai developer, saya ingin proyek Laravel 13 + Inertia React (TS) + Tailwind v4 + Laravel Reverb terpasang rapi di Laragon dan terhubung ke MySQL lokal agar seluruh fitur dibangun di atas fondasi resmi.
   - **Acceptance Criteria:**
@@ -47,7 +47,7 @@
     - Database MySQL `ruangrawat` di Laragon terhubung; `config/database.php` mendukung `MYSQL_ATTR_SSL_CA` via `.env` untuk migrasi TiDB.
     - Skrip `composer run dev` dapat menjalankan web server, Reverb (`reverb:start`), dan Vite (`npm.cmd run dev`).
 
-- [ ] **`S0-02` | Skema Migrasi Portabel MySQL → TiDB (11 Tabel) & Seeder Kampus**
+- [x] **`S0-02` | Skema Migrasi Portabel MySQL → TiDB (11 Tabel) & Seeder Kampus**
   - **Modul / Peran:** Database & Domain · **Prioritas:** `P0` · **Dependensi:** `S0-01`
   - **User Story:** Sebagai sistem, saya membutuhkan 11 tabel database portabel MySQL/TiDB beserta data awal kampus agar aplikasi langsung siap diuji.
   - **Acceptance Criteria:**
@@ -55,7 +55,7 @@
     - Seluruh indeks komposit pada `reports`, `report_logs`, `report_photos`, dan `report_watchers` terbentuk.
     - Database seeder membuat akun demo untuk `pelapor`, `admin`, dan beberapa `teknisi` (termasuk *Budi Santoso* spesialisasi `elektronik_vending`), plus gedung, ruangan, kategori, dan fasilitas sampel termasuk **Vending Machine Gedung A Lantai 1 (`VM-GDA-01`)**.
 
-- [ ] **`S0-03` | Autentikasi, Middleware Role & Policies Dasar**
+- [x] **`S0-03` | Autentikasi, Middleware Role & Policies Dasar**
   - **Modul / Peran:** Keamanan & Auth · **Prioritas:** `P0` · **Dependensi:** `S0-02`
   - **User Story:** Sebagai pengguna, saya harus login sesuai peran saya agar hak akses Pelapor, Admin, dan Teknisi terisolasi aman.
   - **Acceptance Criteria:**
@@ -64,21 +64,21 @@
     - Middleware `role:...` menolak akses lintas peran dengan HTTP `403`.
     - Login mempertahankan *intended redirect* (krusial untuk alur scan `/qr/{qr_token}`).
 
-- [ ] **`S0-04` | Implementasi `AppShell` Glass & UI Kit (`Dashboard-dribble.html`)**
+- [x] **`S0-04` | Implementasi `AppShell` Glass & UI Kit (`Dashboard-dribble.html`)**
   - **Modul / Peran:** UI Design System · **Prioritas:** `P0` · **Dependensi:** `S0-01`, `S0-03`
   - **User Story:** Sebagai pengguna di ketiga peran, saya ingin merasakan tampilan *glassmorphism + bento* yang konsisten dengan navigasi top-pill sesuai peran saya.
   - **Acceptance Criteria:**
     - Google Font `Outfit` & `tabular-nums`, shell gradient teal-slate, top navigation pill dinamis (`Pelapor`, `Admin`, `Teknisi`), search pill kanan, lonceng notifikasi, dan dropdown profil berfungsi.
     - Komponen reusable tersedia: `GlassKpiCard`, `BentoCard`, `DarkSpotlightCard`, `StatusBadge` (8 status), `PriorityBadge`, `LiveStatusPill`, `Modal/Drawer`, dan `Toast`.
 
-- [ ] **`S0-05` | Halaman Auth (`/login`, `/register`) & Profil (`/profile`)**
+- [x] **`S0-05` | Halaman Auth (`/login`, `/register`) & Profil (`/profile`)**
   - **Modul / Peran:** Auth & Profil · **Prioritas:** `P1` · **Dependensi:** `S0-04`
   - **User Story:** Sebagai pengguna, saya ingin halaman masuk, daftar, dan pengelolaan profil saya menyatu dengan gaya visual RuangRawat.
   - **Acceptance Criteria:**
     - Halaman `/login` dan `/register` memakai latar gradient shell + kartu kaca/putih terpusat dalam Bahasa Indonesia.
     - Halaman `/profile` mendukung edit nama, nomor telepon, NIM/NIP, avatar, dan ubah password.
 
-- [ ] **`S0-06` | Fondasi Automated Testing (MySQL & SQLite)**
+- [x] **`S0-06` | Fondasi Automated Testing (MySQL & SQLite)**
   - **Modul / Peran:** QA / Testing · **Prioritas:** `P0` · **Dependensi:** `S0-03`
   - **User Story:** Sebagai developer, saya ingin fondasi test otomatis untuk memvalidasi regresi sejak awal sprint.
   - **Acceptance Criteria:**
