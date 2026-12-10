@@ -10,12 +10,18 @@ ensureEchoConfigured();
 
 const appName = import.meta.env.VITE_APP_NAME || 'RuangRawat';
 
+const RUANGRAWAT_AUTH_COMPONENTS = new Set([
+    'auth/login',
+    'auth/register',
+    'auth/forgot-password',
+    'auth/reset-password',
+]);
+
 function isRuangRawatComponent(name: string): boolean {
     return (
         name.startsWith('dashboard/') ||
         name.startsWith('profile/') ||
-        name === 'auth/login' ||
-        name === 'auth/register'
+        RUANGRAWAT_AUTH_COMPONENTS.has(name)
     );
 }
 

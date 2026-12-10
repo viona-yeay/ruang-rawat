@@ -11,7 +11,7 @@ declare module '@inertiajs/core' {
     export interface InertiaConfig {
         sharedPageProps: {
             name: string;
-            auth: Auth & {
+            auth: Omit<Auth, 'user'> & {
                 user: (User & AuthUser) | null;
             };
             unreadNotificationsCount: number;

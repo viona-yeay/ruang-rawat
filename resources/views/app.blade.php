@@ -2,8 +2,12 @@
     $componentName = (string) ($page['component'] ?? '');
     $isRuangRawatPage = str_starts_with($componentName, 'dashboard/')
         || str_starts_with($componentName, 'profile/')
-        || $componentName === 'auth/login'
-        || $componentName === 'auth/register';
+        || in_array($componentName, [
+            'auth/login',
+            'auth/register',
+            'auth/forgot-password',
+            'auth/reset-password',
+        ], true);
 @endphp
 <!DOCTYPE html>
 <html lang="id" @class(['dark' => ! $isRuangRawatPage && ($appearance ?? 'system') == 'dark'])>

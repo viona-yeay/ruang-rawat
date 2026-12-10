@@ -29,6 +29,25 @@ test('guest auth pages render with null auth user', function () {
             ->where('auth.user', null)
             ->has('passwordRules')
         );
+
+    $this->get('/forgot-password')
+        ->assertOk()
+        ->assertDontSee('prefers-color-scheme: dark', false)
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('auth/forgot-password')
+            ->where('auth.user', null)
+        );
+
+    $this->get('/reset-password/sample-reset-token?email=pelapor@kampus.test')
+        ->assertOk()
+        ->assertDontSee('prefers-color-scheme: dark', false)
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('auth/reset-password')
+            ->where('auth.user', null)
+            ->where('token', 'sample-reset-token')
+            ->where('email', 'pelapor@kampus.test')
+            ->has('passwordRules')
+        );
 });
 
 test('authenticated user can update profile, upload valid avatar, and reject oversized or non-image avatars', function () {
@@ -182,6 +201,13 @@ test('indonesian validation translations cover password complexity rules and pag
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('auth/register')
+                ->where('passwordRules', $expectedRules)
+            );
+
+        $this->get('/reset-password/sample-reset-token?email=pelapor@kampus.test')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('auth/reset-password')
                 ->where('passwordRules', $expectedRules)
             );
 
