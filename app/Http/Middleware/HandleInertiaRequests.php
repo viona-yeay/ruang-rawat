@@ -3,7 +3,9 @@
 namespace App\Http\Middleware;
 
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\DatabaseNotification;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -59,6 +61,44 @@ class HandleInertiaRequests extends Middleware
             'unreadNotificationsCount' => fn (): int => $request->user() instanceof User
                 ? $request->user()->unreadNotifications()->count()
                 : 0,
+            'recentNotifications' => function () use ($request): array {
+                $authUser = $request->user();
+
+                if (! $authUser instanceof User) {
+                    return [];
+                }
+
+                $tz = (string) config('app.timezone', 'Asia/Jakarta');
+
+                return $authUser->notifications()
+                    ->orderByDesc('created_at')
+                    ->limit(6)
+                    ->get()
+                    ->map(static function (DatabaseNotification $notification) use ($tz): array {
+                        $data = $notification->data;
+                        $createdAt = $notification->created_at;
+                        $createdAtHuman = null;
+
+                        if ($createdAt instanceof CarbonInterface) {
+                            $localized = $createdAt->copy()->timezone($tz)->locale('id');
+
+                            if ($localized instanceof CarbonInterface) {
+                                $createdAtHuman = $localized->diffForHumans();
+                            }
+                        }
+
+                        return [
+                            'id' => (string) $notification->id,
+                            'title' => (string) ($data['title'] ?? 'Pembaruan Laporan'),
+                            'message' => (string) ($data['message'] ?? ''),
+                            'url' => (string) ($data['url'] ?? '/reports'),
+                            'is_read' => $notification->read_at !== null,
+                            'created_at_human' => $createdAtHuman,
+                        ];
+                    })
+                    ->values()
+                    ->all();
+            },
             'flash' => [
                 'success' => fn () => $request->hasSession() ? $request->session()->get('success') : null,
                 'error' => fn () => $request->hasSession() ? $request->session()->get('error') : null,

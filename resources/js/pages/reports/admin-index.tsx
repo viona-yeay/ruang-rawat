@@ -1,31 +1,40 @@
-import { Link, router } from '@inertiajs/react';
+import { Link, router, useForm } from '@inertiajs/react';
 import {
     AlertTriangle,
     ArrowRight,
+    CheckCircle2,
     Clock3,
     FilePlus2,
     FileText,
     RotateCcw,
     Search,
     UserCheck,
+    UserPlus,
     X,
 } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useEffect, useId, useRef, useState } from 'react';
+import InputError from '@/components/input-error';
 import { BentoCard } from '@/components/ruangrawat/bento-card';
 import {
+    MASTER_ERROR_CLASS,
     MASTER_INPUT_CLASS,
     MASTER_SELECT_CLASS,
+    MASTER_TEXTAREA_CLASS,
 } from '@/components/ruangrawat/master-data-ui';
+import { ModalDialog } from '@/components/ruangrawat/modal-dialog';
 import { PriorityBadge } from '@/components/ruangrawat/priority-badge';
 import { ReportPagination } from '@/components/ruangrawat/report-pagination';
 import { StatusBadge } from '@/components/ruangrawat/status-badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Spinner } from '@/components/ui/spinner';
 import { RuangRawatShell } from '@/layouts/ruangrawat-shell';
 import { cn } from '@/lib/utils';
 import type {
     AdminReportsPageProps,
+    ReportListItem,
     ReportPriorityFilter,
     ReportStatus,
     ReportStatusFilter,
@@ -61,6 +70,23 @@ export default function AdminReportsIndexPage({
         filters.technician_id,
     );
     const [overdueFilter, setOverdueFilter] = useState(filters.overdue);
+    const [invalidFlaggedFilter, setInvalidFlaggedFilter] = useState(
+        filters.invalid_flagged,
+    );
+    const [assignTarget, setAssignTarget] = useState<ReportListItem | null>(
+        null,
+    );
+
+    const assignForm = useForm<{
+        technician_id: string;
+        priority: string;
+        note: string;
+        status?: string;
+    }>({
+        technician_id: '',
+        priority: '',
+        note: '',
+    });
 
     const searchInputRef = useRef(filters.q);
     const statusFilterRef = useRef<ReportStatusFilter>(filters.status);
@@ -69,10 +95,11 @@ export default function AdminReportsIndexPage({
     const categoryFilterRef = useRef(filters.category_id);
     const technicianFilterRef = useRef(filters.technician_id);
     const overdueFilterRef = useRef(filters.overdue);
+    const invalidFlaggedFilterRef = useRef(filters.invalid_flagged);
     const searchTimerRef = useRef<number | null>(null);
 
     const lastServerFiltersKeyRef = useRef(
-        `${filters.q}|${filters.status}|${filters.priority}|${filters.building_id}|${filters.category_id}|${filters.technician_id}|${filters.overdue}`,
+        `${filters.q}|${filters.status}|${filters.priority}|${filters.building_id}|${filters.category_id}|${filters.technician_id}|${filters.overdue}|${filters.invalid_flagged}`,
     );
 
     const searchInputId = useId();
@@ -81,6 +108,11 @@ export default function AdminReportsIndexPage({
     const buildingSelectId = useId();
     const categorySelectId = useId();
     const technicianSelectId = useId();
+    const quickAssignTechId = useId();
+    const quickAssignPriorityId = useId();
+    const quickAssignNoteId = useId();
+
+    const activeTechnicians = technicians.filter((tech) => tech.is_active);
 
     useEffect(() => {
         return () => {
@@ -92,7 +124,7 @@ export default function AdminReportsIndexPage({
     }, []);
 
     useEffect(() => {
-        const nextKey = `${filters.q}|${filters.status}|${filters.priority}|${filters.building_id}|${filters.category_id}|${filters.technician_id}|${filters.overdue}`;
+        const nextKey = `${filters.q}|${filters.status}|${filters.priority}|${filters.building_id}|${filters.category_id}|${filters.technician_id}|${filters.overdue}|${filters.invalid_flagged}`;
 
         if (nextKey === lastServerFiltersKeyRef.current) {
             return;
@@ -105,6 +137,7 @@ export default function AdminReportsIndexPage({
         setCategoryFilter(filters.category_id);
         setTechnicianFilter(filters.technician_id);
         setOverdueFilter(filters.overdue);
+        setInvalidFlaggedFilter(filters.invalid_flagged);
 
         statusFilterRef.current = filters.status;
         priorityFilterRef.current = filters.priority;
@@ -112,6 +145,7 @@ export default function AdminReportsIndexPage({
         categoryFilterRef.current = filters.category_id;
         technicianFilterRef.current = filters.technician_id;
         overdueFilterRef.current = filters.overdue;
+        invalidFlaggedFilterRef.current = filters.invalid_flagged;
 
         if (searchTimerRef.current === null) {
             setSearchInput(filters.q);
@@ -125,6 +159,7 @@ export default function AdminReportsIndexPage({
         filters.category_id,
         filters.technician_id,
         filters.overdue,
+        filters.invalid_flagged,
     ]);
 
     function clearPendingSearch() {
@@ -142,6 +177,7 @@ export default function AdminReportsIndexPage({
         nextCategoryId: string,
         nextTechnicianId: string,
         nextOverdue: boolean,
+        nextInvalidFlagged = invalidFlaggedFilterRef.current,
     ) {
         const params: Record<string, string> = {};
 
@@ -171,6 +207,10 @@ export default function AdminReportsIndexPage({
 
         if (nextOverdue) {
             params.overdue = '1';
+        }
+
+        if (nextInvalidFlagged) {
+            params.invalid_flagged = '1';
         }
 
         router.get('/reports', params, {
@@ -301,7 +341,67 @@ export default function AdminReportsIndexPage({
             categoryFilterRef.current,
             technicianFilterRef.current,
             nextOverdue,
+            invalidFlaggedFilterRef.current,
         );
+    }
+
+    function handleInvalidFlaggedToggle() {
+        clearPendingSearch();
+        const nextInvalidFlagged = !invalidFlaggedFilterRef.current;
+        setInvalidFlaggedFilter(nextInvalidFlagged);
+        invalidFlaggedFilterRef.current = nextInvalidFlagged;
+        navigateWithFilters(
+            searchInputRef.current,
+            statusFilterRef.current,
+            priorityFilterRef.current,
+            buildingFilterRef.current,
+            categoryFilterRef.current,
+            technicianFilterRef.current,
+            overdueFilterRef.current,
+            nextInvalidFlagged,
+        );
+    }
+
+    function handlePendingConfirmationToggle() {
+        handleStatusChange(
+            statusFilterRef.current === 'menunggu_konfirmasi'
+                ? 'all'
+                : 'menunggu_konfirmasi',
+        );
+    }
+
+    function openQuickAssignModal(report: ReportListItem) {
+        assignForm.clearErrors();
+        assignForm.setData({
+            technician_id: activeTechnicians[0]
+                ? String(activeTechnicians[0].id)
+                : '',
+            priority: report.priority,
+            note: '',
+        });
+        setAssignTarget(report);
+    }
+
+    function handleQuickAssignSubmit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+
+        if (!assignTarget) {
+            return;
+        }
+
+        assignForm.transform((data) => ({
+            technician_id: data.technician_id ? Number(data.technician_id) : '',
+            priority: data.priority || undefined,
+            note: data.note,
+        }));
+
+        assignForm.post(`/reports/${assignTarget.id}/assign`, {
+            preserveScroll: true,
+            onSuccess: () => {
+                setAssignTarget(null);
+                assignForm.reset();
+            },
+        });
     }
 
     function handleResetFilters() {
@@ -313,6 +413,7 @@ export default function AdminReportsIndexPage({
         setCategoryFilter('');
         setTechnicianFilter('');
         setOverdueFilter(false);
+        setInvalidFlaggedFilter(false);
 
         searchInputRef.current = '';
         statusFilterRef.current = 'all';
@@ -321,8 +422,9 @@ export default function AdminReportsIndexPage({
         categoryFilterRef.current = '';
         technicianFilterRef.current = '';
         overdueFilterRef.current = false;
+        invalidFlaggedFilterRef.current = false;
 
-        navigateWithFilters('', 'all', 'all', '', '', '', false);
+        navigateWithFilters('', 'all', 'all', '', '', '', false, false);
     }
 
     const hasActiveFilters =
@@ -332,7 +434,8 @@ export default function AdminReportsIndexPage({
         buildingFilter !== '' ||
         categoryFilter !== '' ||
         technicianFilter !== '' ||
-        overdueFilter;
+        overdueFilter ||
+        invalidFlaggedFilter;
 
     const resolvedTechnicianChipName =
         selectedTechnician?.name ??
@@ -474,6 +577,50 @@ export default function AdminReportsIndexPage({
                                     <span>Lewat SLA</span>
                                     <span className="rounded-full bg-[#fee2e2] px-2 py-0.5 text-[10.5px] font-semibold text-[#b91c1c] tabular-nums">
                                         {summary.overdue}
+                                    </span>
+                                </button>
+
+                                <button
+                                    type="button"
+                                    aria-pressed={
+                                        statusFilter === 'menunggu_konfirmasi'
+                                    }
+                                    onClick={handlePendingConfirmationToggle}
+                                    className={cn(
+                                        'inline-flex min-h-[44px] items-center gap-2 rounded-[12px] border px-3.5 text-[12.5px] font-medium transition-colors focus-visible:ring-2 focus-visible:ring-[#17878f] focus-visible:outline-none',
+                                        statusFilter === 'menunggu_konfirmasi'
+                                            ? 'border-[#0369a1] bg-[#e0f2fe] text-[#0369a1]'
+                                            : 'border-[#d6e1e4] bg-white text-[#1b3942] hover:bg-[#eaf6f6]',
+                                    )}
+                                >
+                                    <CheckCircle2
+                                        aria-hidden="true"
+                                        className="h-4 w-4"
+                                    />
+                                    <span>Menunggu Konfirmasi</span>
+                                    <span className="rounded-full bg-[#e0f2fe] px-2 py-0.5 text-[10.5px] font-semibold text-[#0369a1] tabular-nums">
+                                        {summary.pending_confirmation}
+                                    </span>
+                                </button>
+
+                                <button
+                                    type="button"
+                                    aria-pressed={invalidFlaggedFilter}
+                                    onClick={handleInvalidFlaggedToggle}
+                                    className={cn(
+                                        'inline-flex min-h-[44px] items-center gap-2 rounded-[12px] border px-3.5 text-[12.5px] font-medium transition-colors focus-visible:ring-2 focus-visible:ring-[#17878f] focus-visible:outline-none',
+                                        invalidFlaggedFilter
+                                            ? 'border-[#b45309] bg-[#fffbeb] text-[#92400e]'
+                                            : 'border-[#d6e1e4] bg-white text-[#1b3942] hover:bg-[#eaf6f6]',
+                                    )}
+                                >
+                                    <AlertTriangle
+                                        aria-hidden="true"
+                                        className="h-4 w-4"
+                                    />
+                                    <span>Temuan Invalid</span>
+                                    <span className="rounded-full bg-[#fef3c7] px-2 py-0.5 text-[10.5px] font-semibold text-[#92400e] tabular-nums">
+                                        {summary.invalid_flagged}
                                     </span>
                                 </button>
 
@@ -664,7 +811,9 @@ export default function AdminReportsIndexPage({
                         </div>
                     </form>
 
-                    {technicianFilter !== '' || overdueFilter ? (
+                    {technicianFilter !== '' ||
+                    overdueFilter ||
+                    invalidFlaggedFilter ? (
                         <div
                             aria-label="Filter aktif"
                             className="mb-4 flex flex-wrap items-center gap-2"
@@ -710,6 +859,27 @@ export default function AdminReportsIndexPage({
                                         onClick={handleOverdueToggle}
                                         aria-label="Hapus filter lewat SLA"
                                         className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[#b91c1c] transition-colors hover:bg-[#b91c1c] hover:text-white focus-visible:ring-2 focus-visible:ring-[#dc2626] focus-visible:outline-none"
+                                    >
+                                        <X
+                                            aria-hidden="true"
+                                            className="h-3.5 w-3.5"
+                                        />
+                                    </button>
+                                </span>
+                            ) : null}
+
+                            {invalidFlaggedFilter ? (
+                                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#fde68a] bg-[#fffbeb] py-1 pr-1.5 pl-3 text-[12px] font-medium text-[#92400e]">
+                                    <AlertTriangle
+                                        aria-hidden="true"
+                                        className="h-3.5 w-3.5 shrink-0"
+                                    />
+                                    <span>Hanya Temuan Invalid</span>
+                                    <button
+                                        type="button"
+                                        onClick={handleInvalidFlaggedToggle}
+                                        aria-label="Hapus filter temuan invalid"
+                                        className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[#92400e] transition-colors hover:bg-[#b45309] hover:text-white focus-visible:ring-2 focus-visible:ring-[#d97706] focus-visible:outline-none"
                                     >
                                         <X
                                             aria-hidden="true"
@@ -836,7 +1006,7 @@ export default function AdminReportsIndexPage({
                                             </div>
                                         </dl>
 
-                                        <div className="mt-3 flex items-center justify-between gap-2">
+                                        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                                             <span
                                                 className={cn(
                                                     'text-[11.5px] tabular-nums',
@@ -849,16 +1019,37 @@ export default function AdminReportsIndexPage({
                                                 {report.sla_due_label ?? '-'}
                                             </span>
 
-                                            <Link
-                                                href={`/reports/${report.id}`}
-                                                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[#183842] px-4 text-[12px] font-medium text-white hover:bg-[#1f4956]"
-                                            >
-                                                <span>Detail</span>
-                                                <ArrowRight
-                                                    aria-hidden="true"
-                                                    className="h-3.5 w-3.5"
-                                                />
-                                            </Link>
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                {report.status ===
+                                                'menunggu' ? (
+                                                    <Button
+                                                        type="button"
+                                                        variant="outline"
+                                                        onClick={() =>
+                                                            openQuickAssignModal(
+                                                                report,
+                                                            )
+                                                        }
+                                                        className="min-h-[44px] rounded-full border-[#bfe0e4] bg-[#eaf6f6] px-4 text-[12px] font-medium text-[#176c74] hover:bg-[#d8eff1]"
+                                                    >
+                                                        <UserPlus
+                                                            aria-hidden="true"
+                                                            className="h-3.5 w-3.5"
+                                                        />
+                                                        <span>Tugaskan</span>
+                                                    </Button>
+                                                ) : null}
+                                                <Link
+                                                    href={`/reports/${report.id}`}
+                                                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[#183842] px-4 text-[12px] font-medium text-white hover:bg-[#1f4956]"
+                                                >
+                                                    <span>Detail</span>
+                                                    <ArrowRight
+                                                        aria-hidden="true"
+                                                        className="h-3.5 w-3.5"
+                                                    />
+                                                </Link>
+                                            </div>
                                         </div>
                                     </article>
                                 ))}
@@ -1042,16 +1233,39 @@ export default function AdminReportsIndexPage({
                                                 </td>
 
                                                 <td className="px-4 py-3.5 text-right whitespace-nowrap">
-                                                    <Link
-                                                        href={`/reports/${report.id}`}
-                                                        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#d6e1e4] bg-white px-3.5 text-[12px] font-medium text-[#1b3942] transition-colors hover:bg-[#eaf6f6] focus-visible:ring-2 focus-visible:ring-[#17878f] focus-visible:outline-none"
-                                                    >
-                                                        <span>Detail</span>
-                                                        <ArrowRight
-                                                            aria-hidden="true"
-                                                            className="h-3.5 w-3.5"
-                                                        />
-                                                    </Link>
+                                                    <div className="inline-flex items-center justify-end gap-2">
+                                                        {report.status ===
+                                                        'menunggu' ? (
+                                                            <Button
+                                                                type="button"
+                                                                variant="outline"
+                                                                onClick={() =>
+                                                                    openQuickAssignModal(
+                                                                        report,
+                                                                    )
+                                                                }
+                                                                className="min-h-[44px] rounded-full border-[#bfe0e4] bg-[#eaf6f6] px-3.5 text-[12px] font-medium text-[#176c74] hover:bg-[#d8eff1]"
+                                                            >
+                                                                <UserPlus
+                                                                    aria-hidden="true"
+                                                                    className="h-3.5 w-3.5"
+                                                                />
+                                                                <span>
+                                                                    Tugaskan
+                                                                </span>
+                                                            </Button>
+                                                        ) : null}
+                                                        <Link
+                                                            href={`/reports/${report.id}`}
+                                                            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#d6e1e4] bg-white px-3.5 text-[12px] font-medium text-[#1b3942] transition-colors hover:bg-[#eaf6f6] focus-visible:ring-2 focus-visible:ring-[#17878f] focus-visible:outline-none"
+                                                        >
+                                                            <span>Detail</span>
+                                                            <ArrowRight
+                                                                aria-hidden="true"
+                                                                className="h-3.5 w-3.5"
+                                                            />
+                                                        </Link>
+                                                    </div>
                                                 </td>
                                             </tr>
                                         ))}
@@ -1064,6 +1278,171 @@ export default function AdminReportsIndexPage({
                     <ReportPagination paginator={reports} />
                 </BentoCard>
             </section>
+
+            <ModalDialog
+                open={assignTarget !== null}
+                onOpenChange={(open) => {
+                    if (!open && !assignForm.processing) {
+                        setAssignTarget(null);
+                    }
+                }}
+                title={
+                    assignTarget
+                        ? `Tugaskan Teknisi (${assignTarget.code})`
+                        : 'Tugaskan Teknisi'
+                }
+                description={
+                    assignTarget
+                        ? `${assignTarget.facility_name} · ${assignTarget.location_detail}`
+                        : undefined
+                }
+                maxWidthClass="sm:max-w-lg"
+                footer={
+                    <>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            disabled={assignForm.processing}
+                            onClick={() => setAssignTarget(null)}
+                            className="min-h-[44px] rounded-full border-[#d6e1e4] bg-white px-5 text-[13px] text-[#475d64]"
+                        >
+                            Batal
+                        </Button>
+                        <Button
+                            type="submit"
+                            form="quick-assign-form"
+                            disabled={
+                                assignForm.processing ||
+                                activeTechnicians.length === 0
+                            }
+                            className="min-h-[44px] rounded-full bg-[#183842] px-5 text-[13px] font-medium text-white hover:bg-[#1f4956]"
+                        >
+                            {assignForm.processing ? (
+                                <Spinner aria-hidden="true" />
+                            ) : (
+                                <UserPlus
+                                    aria-hidden="true"
+                                    className="h-4 w-4"
+                                />
+                            )}
+                            <span>
+                                {assignForm.processing
+                                    ? 'Menugaskan...'
+                                    : 'Tugaskan Sekarang'}
+                            </span>
+                        </Button>
+                    </>
+                }
+            >
+                <form
+                    id="quick-assign-form"
+                    onSubmit={handleQuickAssignSubmit}
+                    className="space-y-4"
+                >
+                    <div>
+                        <Label
+                            htmlFor={quickAssignTechId}
+                            className="mb-1.5 block text-[12.5px] font-medium text-[#1a2c33]"
+                        >
+                            Pilih Teknisi Aktif
+                        </Label>
+                        <select
+                            id={quickAssignTechId}
+                            value={assignForm.data.technician_id}
+                            onChange={(event) => {
+                                assignForm.setData(
+                                    'technician_id',
+                                    event.target.value,
+                                );
+                                assignForm.clearErrors(
+                                    'technician_id',
+                                    'status',
+                                );
+                            }}
+                            className={MASTER_SELECT_CLASS}
+                        >
+                            <option value="">
+                                {activeTechnicians.length === 0
+                                    ? 'Tidak ada teknisi aktif'
+                                    : '-- Pilih teknisi --'}
+                            </option>
+                            {activeTechnicians.map((tech) => (
+                                <option key={tech.id} value={String(tech.id)}>
+                                    {tech.name} · {tech.specialty_label} ·{' '}
+                                    {tech.active_tasks_count} tugas aktif
+                                </option>
+                            ))}
+                        </select>
+                        <InputError
+                            message={
+                                assignForm.errors.technician_id ??
+                                assignForm.errors.status
+                            }
+                            className={cn(MASTER_ERROR_CLASS, 'mt-1.5')}
+                        />
+                    </div>
+
+                    <div>
+                        <Label
+                            htmlFor={quickAssignPriorityId}
+                            className="mb-1.5 block text-[12.5px] font-medium text-[#1a2c33]"
+                        >
+                            Prioritas Penanganan
+                        </Label>
+                        <select
+                            id={quickAssignPriorityId}
+                            value={assignForm.data.priority}
+                            onChange={(event) => {
+                                assignForm.setData(
+                                    'priority',
+                                    event.target.value,
+                                );
+                                assignForm.clearErrors('priority');
+                            }}
+                            className={MASTER_SELECT_CLASS}
+                        >
+                            {priorityOptions.map((option) => (
+                                <option key={option.value} value={option.value}>
+                                    Prioritas {option.label}
+                                </option>
+                            ))}
+                        </select>
+                        <p className="mt-1 text-[11px] text-[#566b72]">
+                            Jika prioritas diubah, batas SLA akan dihitung ulang
+                            dari waktu saat ini.
+                        </p>
+                        <InputError
+                            message={assignForm.errors.priority}
+                            className={cn(MASTER_ERROR_CLASS, 'mt-1.5')}
+                        />
+                    </div>
+
+                    <div>
+                        <Label
+                            htmlFor={quickAssignNoteId}
+                            className="mb-1.5 block text-[12.5px] font-medium text-[#1a2c33]"
+                        >
+                            Catatan Penugasan (Opsional)
+                        </Label>
+                        <textarea
+                            id={quickAssignNoteId}
+                            rows={3}
+                            maxLength={500}
+                            value={assignForm.data.note}
+                            onChange={(event) => {
+                                assignForm.setData('note', event.target.value);
+                                assignForm.clearErrors('note');
+                            }}
+                            placeholder="Contoh: Bawa suku cadang pembaca kartu RFID."
+                            className={MASTER_TEXTAREA_CLASS}
+                        />
+                        <InputError
+                            message={assignForm.errors.note}
+                            className={cn(MASTER_ERROR_CLASS, 'mt-1.5')}
+                        />
+                    </div>
+                </form>
+            </ModalDialog>
         </RuangRawatShell>
     );
 }
