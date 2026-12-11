@@ -14,6 +14,7 @@ import type { FormEvent, ReactNode } from 'react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { ToastBanner } from '@/components/ruangrawat/toast-banner';
 import { getEcho } from '@/lib/echo';
+import { RuangRawatSymbol } from '@/components/ruangrawat/ruangrawat-logo';
 import { cn } from '@/lib/utils';
 import type {
     NotificationPreviewItem,
@@ -444,21 +445,7 @@ export function RuangRawatShell({
                             className="order-1 flex items-center gap-3 rounded-full focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:outline-none"
                         >
                             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white shadow-[0_2px_10px_rgba(12,35,42,0.16)]">
-                                <svg
-                                    viewBox="0 0 24 24"
-                                    className="h-5 w-5 text-[#22525e]"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    strokeWidth="2"
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    aria-hidden="true"
-                                >
-                                    <path d="M4 20h16" />
-                                    <path d="M6 20V8l6-4 6 4v12" />
-                                    <path d="M10 12h4" />
-                                    <path d="M10 16h4" />
-                                </svg>
+                                <RuangRawatSymbol className="h-6 w-6" />
                             </span>
                             <span className="flex flex-col">
                                 <span className="text-[19px] leading-none font-medium tracking-[-0.01em] text-white">

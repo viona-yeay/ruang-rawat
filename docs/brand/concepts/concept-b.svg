@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
+  <title id="title">RuangRawat — Sudut Rawat</title>
+  <g id="symbol" fill="#111111">
+    <path d="
+      M 128 30
+      L 40 80.81
+      V 172
+      L 81.57 196
+      V 104.81
+      L 128 78
+      L 169.57 102
+      V 54
+      L 128 30
+      Z
+    "/>
+    <path d="
+      M 102 134
+      L 128 149.01
+      L 216 98.2
+      V 175.19
+      L 128 226
+      L 102 210.99
+      V 134
+      Z
+    "/>
+  </g>
+</svg>

@@ -1,0 +1,56 @@
+{
+  "brand": "RuangRawat",
+  "tagline": "Campus Facility Care",
+  "brief": "Platform pelaporan dan pemeliharaan kerusakan fasilitas lingkungan kampus secara real-time untuk Pelapor, Admin Sarpras, dan Teknisi lapangan.",
+  "adjectives": [
+    "Arsitektural",
+    "Terawat",
+    "Responsif",
+    "Jelas",
+    "Terpercaya"
+  ],
+  "criteria": "Bebas klise alat pertukangan/rumah generik, tajam pada ukuran favicon 16 px hingga stiker QR aset kampus & papan gedung, bekerja dalam 1 warna maupun 2 warna.",
+  "industry": "education",
+  "mockups": [
+    "website",
+    "app-icon",
+    "favicon-tab",
+    "sticker",
+    "badge",
+    "signage"
+  ],
+  "nav": [
+    "Ringkasan",
+    "Laporan Masuk",
+    "Fasilitas & QR",
+    "Teknisi"
+  ],
+  "brand_color": "#177E86",
+  "tile_color": "#183842",
+  "greyscale": false,
+  "final": true,
+  "designer": "RuangRawat Identity System",
+  "round": 2,
+  "concepts": [
+    {
+      "name": "Sudut Rawat",
+      "symbol": "masters/ruangrawat-symbol-color.svg",
+      "lockup": "masters/ruangrawat-lockup-horizontal-color.svg",
+      "stacked": "masters/ruangrawat-lockup-stacked-color.svg",
+      "avatar": "masters/ruangrawat-symbol-small.svg",
+      "symbol_on_tile": "masters/ruangrawat-symbol-on-dark.svg",
+      "lockup_on_tile": "masters/ruangrawat-lockup-horizontal-on-dark.svg",
+      "stacked_on_tile": "masters/ruangrawat-lockup-stacked-on-dark.svg",
+      "symbol_on_dark": "masters/ruangrawat-symbol-on-dark.svg",
+      "lockup_on_dark": "masters/ruangrawat-lockup-horizontal-on-dark.svg",
+      "stacked_on_dark": "masters/ruangrawat-lockup-stacked-on-dark.svg",
+      "idea": "Sudut ruang isometrik 30° (Ruang) yang bidang lantai dan dinding depannya menyatu menjadi tanda centang pemulihan tiga dimensi (Rawat).",
+      "rationale": [
+        "Merangkum alur inti RuangRawat (ruang/fasilitas kampus -> diverifikasi pulih) dalam satu siluet heksagonal murni tanpa klise kunci inggris.",
+        "Kontras dua nada Deep Slate (#183842) dan Rawat Teal (#177E86) memisahkan struktur ruang dan aksi pemulihan dalam sekali lirik.",
+        "Geometri isometrik 30°/90° dengan celah lebar dan potongan khusus 16 px menjaga ketajaman dari tab browser hingga stiker QR fasilitas."
+      ]
+    }
+  ],
+  "recommendation": "Sudut Rawat disetujui sebagai identitas resmi RuangRawat dan diintegrasikan penuh ke aplikasi web, cetakan QR aset, dokumen PDF, serta paket ikon web."
+}

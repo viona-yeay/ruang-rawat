@@ -1,3 +1,7 @@
+@php
+    $brandLogoSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="28" height="28"><path fill="#183842" d="M 128 30 L 40 80.81 V 172 L 81.57 196 V 104.81 L 128 78 L 169.57 102 V 54 L 128 30 Z"/><path fill="#177E86" d="M 102 134 L 128 149.01 L 216 98.2 V 175.19 L 128 226 L 102 210.99 V 134 Z"/></svg>';
+    $brandLogoUri = 'data:image/svg+xml;base64,' . base64_encode($brandLogoSvg);
+@endphp
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -14,14 +18,24 @@
             margin: 0;
         }
         .header {
-            border-bottom: 2px solid #176c74;
+            border-bottom: 2px solid #177e86;
             padding-bottom: 8px;
             margin-bottom: 10px;
+        }
+        .header-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .header-table td {
+            border: 0;
+            padding: 0;
+            background: transparent;
+            vertical-align: middle;
         }
         .brand {
             font-size: 15px;
             font-weight: 700;
-            color: #176c74;
+            color: #183842;
             margin: 0;
         }
         .subtitle {
@@ -76,8 +90,17 @@
 </head>
 <body>
     <div class="header">
-        <p class="brand">RuangRawat — Rekapitulasi Laporan Kerusakan Fasilitas Kampus</p>
-        <p class="subtitle">Diekspor pada {{ $exportedAt }} WIB · Total {{ count($records) }} laporan sesuai filter aktif</p>
+        <table class="header-table">
+            <tr>
+                <td style="width: 34px; padding-right: 8px;">
+                    <img src="{{ $brandLogoUri }}" alt="RuangRawat" width="28" height="28">
+                </td>
+                <td>
+                    <p class="brand">RuangRawat — Rekapitulasi Laporan Kerusakan Fasilitas Kampus</p>
+                    <p class="subtitle">Diekspor pada {{ $exportedAt }} WIB · Total {{ count($records) }} laporan sesuai filter aktif</p>
+                </td>
+            </tr>
+        </table>
         @if ($filterSummary !== '')
             <p class="meta"><strong>Filter aktif:</strong> {{ $filterSummary }}</p>
         @endif

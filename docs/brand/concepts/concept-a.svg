@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
+  <title id="title">RuangRawat — Portal R</title>
+  <path id="symbol" fill="#111111" fill-rule="evenodd" d="
+    M 72 28
+    H 142
+    A 64 64 0 0 1 164 152.1
+    L 205.5 224
+    H 152
+    L 111.6 154
+    H 98
+    V 224
+    H 50
+    V 50
+    A 22 22 0 0 1 72 28
+    Z
+    M 98 122
+    H 154
+    V 92
+    A 28 28 0 0 0 98 92
+    V 122
+    Z
+  "/>
+</svg>

@@ -21,18 +21,18 @@ export default function PasswordInput({
         <div className="relative">
             <Input
                 type={showPassword ? 'text' : 'password'}
-                className={cn(className, 'pr-10')}
+                className={cn(className, 'pr-12')}
                 ref={ref}
                 {...props}
             />
             <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
-                className="absolute inset-y-0 right-0 flex items-center rounded-r-md px-3 text-muted-foreground hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none"
+                className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-[16px] text-[#364d54] transition-colors hover:text-[#17252c] focus-visible:ring-2 focus-visible:ring-[#15757d] focus-visible:outline-none focus-visible:ring-inset active:scale-95"
                 aria-label={
                     showPassword ? hidePasswordLabel : showPasswordLabel
                 }
-                tabIndex={-1}
+                aria-pressed={showPassword}
             >
                 {showPassword ? (
                     <EyeOff aria-hidden="true" className="size-4" />

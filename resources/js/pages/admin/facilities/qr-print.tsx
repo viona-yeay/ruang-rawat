@@ -5,6 +5,7 @@ import {
     QrCodeSvgImage,
     resolveFacilityQrUrl,
 } from '@/components/ruangrawat/qr-code-card';
+import { RuangRawatSymbol } from '@/components/ruangrawat/ruangrawat-logo';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
@@ -333,15 +334,18 @@ export default function AdminFacilitiesQrPrintPage({
                 <main className="px-4 py-6 print:p-0">
                     <div className="mx-auto max-w-[210mm] rounded-[20px] border border-[#dce6e9] bg-white p-6 shadow-[0_8px_24px_rgba(20,52,60,0.06)] print:max-w-none print:rounded-none print:border-0 print:p-0 print:shadow-none">
                         <div className="mb-5 flex flex-wrap items-end justify-between gap-2 border-b border-[#e2eaec] pb-3 print:mb-3 print:pb-2">
-                            <div>
-                                <h1 className="text-[18px] font-semibold text-[#17252c] print:text-[15px]">
-                                    Label QR Code Fasilitas Kampus
-                                </h1>
-                                <p className="mt-0.5 text-[12px] text-[#566b72] print:text-[10.5px]">
-                                    RuangRawat · Pindai label QR untuk
-                                    melaporkan kerusakan atau mengecek riwayat
-                                    aset
-                                </p>
+                            <div className="flex items-center gap-3">
+                                <RuangRawatSymbol className="h-8 w-8 print:h-7 print:w-7" />
+                                <div>
+                                    <h1 className="text-[18px] font-semibold text-[#17252c] print:text-[15px]">
+                                        Label QR Code Fasilitas Kampus
+                                    </h1>
+                                    <p className="mt-0.5 text-[12px] text-[#566b72] print:text-[10.5px]">
+                                        RuangRawat · Pindai label QR untuk
+                                        melaporkan kerusakan atau mengecek
+                                        riwayat aset
+                                    </p>
+                                </div>
                             </div>
 
                             <div className="text-right text-[11.5px] text-[#475d64] tabular-nums print:text-[10px]">
@@ -400,7 +404,13 @@ export default function AdminFacilitiesQrPrintPage({
                                         >
                                             <div className="w-full">
                                                 <div className="flex items-center justify-between gap-2 text-[10px] font-semibold tracking-wider text-[#176c74] uppercase">
-                                                    <span>RuangRawat</span>
+                                                    <span className="inline-flex items-center gap-1.5 text-[#183842]">
+                                                        <RuangRawatSymbol
+                                                            size="small"
+                                                            className="h-3.5 w-3.5"
+                                                        />
+                                                        <span>RuangRawat</span>
+                                                    </span>
                                                     <span>Scan Lapor</span>
                                                 </div>
 
