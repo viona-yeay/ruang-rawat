@@ -33,7 +33,7 @@ class ReportPolicy
 
     public function create(User $user): bool
     {
-        return $user->isActive() && $user->hasRole(UserRole::Pelapor, UserRole::Admin);
+        return $user->isActive() && $user->hasRole(UserRole::Pelapor);
     }
 
     public function cancel(User $user, Report $report): bool

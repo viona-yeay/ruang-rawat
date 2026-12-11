@@ -25,14 +25,14 @@ export function BentoCard({
     return (
         <article
             className={cn(
-                'bento-card flex flex-col justify-between p-5 text-[#17252c]',
+                'bento-card flex flex-col justify-between p-4 text-[#17252c] sm:p-5',
                 className,
             )}
         >
             <div>
                 {hasHeader ? (
-                    <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-                        <div className="flex min-w-0 items-center gap-3">
+                    <div className="mb-4 flex flex-wrap items-start justify-between gap-2.5 sm:gap-3">
+                        <div className="flex min-w-[165px] flex-1 items-center gap-2.5 sm:gap-3">
                             {icon ? (
                                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] bg-[#eaf6f6] text-[#1a7e86]">
                                     {icon}
@@ -40,12 +40,12 @@ export function BentoCard({
                             ) : null}
                             <div className="min-w-0">
                                 {title ? (
-                                    <h2 className="truncate text-[15px] leading-tight font-medium text-[#1a2c33]">
+                                    <h2 className="text-[14.5px] leading-snug font-medium break-words text-[#1a2c33] sm:text-[15px]">
                                         {title}
                                     </h2>
                                 ) : null}
                                 {subtitle ? (
-                                    <p className="mt-0.5 truncate text-[11px] font-normal text-[#566b72]">
+                                    <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug font-normal text-[#566b72]">
                                         {subtitle}
                                     </p>
                                 ) : null}

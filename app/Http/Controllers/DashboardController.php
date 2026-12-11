@@ -141,14 +141,14 @@ class DashboardController extends Controller
                 'selesai' => $selesai,
             ],
             'recentReports' => $recentReportModels
-                ->map(fn (Report $report): array => $this->formatReportSummary($report))
+                ->map(fn (Report $report): array => $this->formatReportSummary($report, false, true))
                 ->values()
                 ->all(),
             'spotlightReport' => $spotlightModel instanceof Report
-                ? $this->formatReportSummary($spotlightModel)
+                ? $this->formatReportSummary($spotlightModel, false, true)
                 : null,
             'watchedReports' => $watchedReportModels
-                ->map(fn (Report $report): array => $this->formatReportSummary($report, true))
+                ->map(fn (Report $report): array => $this->formatReportSummary($report, true, true))
                 ->values()
                 ->all(),
             'popularFacilities' => $popularFacilities,
@@ -575,14 +575,14 @@ class DashboardController extends Controller
     /**
      * @return array<string, mixed>
      */
-    private function formatReportSummary(Report $report, bool $maskReporter = false): array
+    private function formatReportSummary(Report $report, bool $maskReporter = false, bool $forPelapor = false): array
     {
         $tz = (string) config('app.timezone', 'Asia/Jakarta');
         $status = $report->status ?? ReportStatus::Menunggu;
         $priority = $report->priority;
         $latestRevisionNote = null;
 
-        if ($report->relationLoaded('logs') && $status === ReportStatus::DalamPerbaikan && $report->submitted_at === null) {
+        if (! $forPelapor && $report->relationLoaded('logs') && $status === ReportStatus::DalamPerbaikan && $report->submitted_at === null) {
             /** @var ReportLog|null $revisionLog */
             $revisionLog = $report->logs->first();
             $latestRevisionNote = $revisionLog instanceof ReportLog ? $revisionLog->note : null;
@@ -610,8 +610,8 @@ class DashboardController extends Controller
             'sla_due_at' => $report->sla_due_at?->toIso8601String(),
             'sla_due_label' => $this->formatTranslatedDate($report->sla_due_at, $tz),
             'is_overdue' => $report->isOverdue(),
-            'is_invalid_flagged' => $report->invalid_flagged_at !== null,
-            'invalid_flag_note' => $report->invalid_flag_note,
+            'is_invalid_flagged' => $forPelapor ? false : $report->invalid_flagged_at !== null,
+            'invalid_flag_note' => $forPelapor ? null : $report->invalid_flag_note,
             'latest_revision_note' => $latestRevisionNote,
             'rating' => $report->rating,
             'rating_comment' => $report->rating_comment,

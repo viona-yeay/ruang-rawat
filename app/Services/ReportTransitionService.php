@@ -859,7 +859,7 @@ class ReportTransitionService
             throw $exception;
         }
 
-        $recipients = $this->stakeholdersExcluding($updatedReport, [$technician->id], includeAdmins: true);
+        $recipients = $this->activeAdminsExcluding($technician->id);
         $message = "{$updatedReport->code}: {$technician->name} mengajukan penyelesaian perbaikan; menunggu verifikasi Admin.";
 
         $this->sendNotificationsAndBroadcast(
@@ -971,7 +971,10 @@ class ReportTransitionService
             return $lockedReport->load(['facility', 'reporter', 'assignedTechnician', 'watchers.user']);
         });
 
-        $recipients = $this->stakeholdersExcluding($updatedReport, [$admin->id], includeAdmins: false);
+        $technician = $updatedReport->assignedTechnician;
+        $recipients = $technician instanceof User && $technician->isActive() && $technician->id !== $admin->id
+            ? collect([$technician])
+            : collect();
         $message = "{$updatedReport->code}: Admin meminta perbaikan ulang dari teknisi.";
 
         $this->sendNotificationsAndBroadcast(

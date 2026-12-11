@@ -42,7 +42,7 @@ Route::middleware(['auth', 'active'])->group(function () {
 
     Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
 
-    Route::middleware('role:pelapor,admin')->group(function () {
+    Route::middleware('role:pelapor')->group(function () {
         Route::get('/reports/create', [ReportController::class, 'create'])->name('reports.create');
         Route::post('/reports', [ReportController::class, 'store'])->name('reports.store');
     });

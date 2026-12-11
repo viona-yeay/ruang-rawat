@@ -5,7 +5,6 @@ import {
     CheckCircle2,
     Clock3,
     Download,
-    FilePlus2,
     FileText,
     RotateCcw,
     Search,
@@ -552,19 +551,6 @@ export default function AdminReportsIndexPage({
                                 </a>
                             ))}
                         </div>
-
-                        <Link
-                            href="/reports/create"
-                            className="inline-flex min-h-[44px] items-center gap-2.5 rounded-full bg-white pr-1.5 pl-4 text-[12.5px] font-medium text-[#1b3a44] shadow-[0_4px_14px_rgba(12,35,42,0.12)] transition-colors hover:bg-white/95 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
-                        >
-                            <span>Buat Laporan</span>
-                            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#176c74] text-white">
-                                <FilePlus2
-                                    aria-hidden="true"
-                                    className="h-3.5 w-3.5"
-                                />
-                            </span>
-                        </Link>
                     </div>
                 </div>
             </section>

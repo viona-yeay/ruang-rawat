@@ -1,20 +1,27 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     Bell,
+    Building2,
+    Check,
     CheckCheck,
     ChevronDown,
+    DoorOpen,
     Home,
     LogOut,
+    Menu,
     Radio,
     Search,
+    Tags,
     UserRound,
+    Users,
+    Wrench,
     X,
 } from 'lucide-react';
-import type { FormEvent, ReactNode } from 'react';
+import type { ComponentType, FormEvent, ReactNode } from 'react';
 import { useEffect, useId, useRef, useState } from 'react';
+import { RuangRawatSymbol } from '@/components/ruangrawat/ruangrawat-logo';
 import { ToastBanner } from '@/components/ruangrawat/toast-banner';
 import { getEcho } from '@/lib/echo';
-import { RuangRawatSymbol } from '@/components/ruangrawat/ruangrawat-logo';
 import { cn } from '@/lib/utils';
 import type {
     NotificationPreviewItem,
@@ -24,12 +31,14 @@ import type {
 
 type NavItem = {
     label: string;
+    shortLabel?: string;
     href: string;
     isOverview?: boolean;
     matchPrefixes?: string[];
+    Icon?: ComponentType<{ className?: string; 'aria-hidden'?: boolean }>;
 };
 
-const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
+const PRIMARY_NAV_ITEMS: Record<UserRole, NavItem[]> = {
     pelapor: [
         { label: 'Ringkasan', href: '/dashboard', isOverview: true },
         {
@@ -58,22 +67,7 @@ const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
         {
             label: 'Fasilitas & QR',
             href: '/admin/facilities',
-            matchPrefixes: ['/admin/facilities'],
-        },
-        {
-            label: 'Teknisi',
-            href: '/admin/technicians',
-            matchPrefixes: ['/admin/technicians'],
-        },
-        {
-            label: 'Master Data',
-            href: '/admin/buildings',
-            matchPrefixes: [
-                '/admin/buildings',
-                '/admin/rooms',
-                '/admin/categories',
-                '/admin/users',
-            ],
+            matchPrefixes: ['/admin/facilities', '/facilities'],
         },
     ],
     teknisi: [
@@ -90,6 +84,44 @@ const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
         },
     ],
 };
+
+const ADMIN_DROPDOWN_ITEMS: NavItem[] = [
+    {
+        label: 'Teknisi Lapangan',
+        shortLabel: 'Teknisi',
+        href: '/admin/technicians',
+        matchPrefixes: ['/admin/technicians'],
+        Icon: Wrench,
+    },
+    {
+        label: 'Data Gedung',
+        shortLabel: 'Gedung',
+        href: '/admin/buildings',
+        matchPrefixes: ['/admin/buildings'],
+        Icon: Building2,
+    },
+    {
+        label: 'Data Ruangan',
+        shortLabel: 'Ruangan',
+        href: '/admin/rooms',
+        matchPrefixes: ['/admin/rooms'],
+        Icon: DoorOpen,
+    },
+    {
+        label: 'Kategori Kerusakan',
+        shortLabel: 'Kategori',
+        href: '/admin/categories',
+        matchPrefixes: ['/admin/categories'],
+        Icon: Tags,
+    },
+    {
+        label: 'Manajemen Pengguna',
+        shortLabel: 'Pengguna',
+        href: '/admin/users',
+        matchPrefixes: ['/admin/users'],
+        Icon: Users,
+    },
+];
 
 function resolveActiveNavHref(
     items: NavItem[],
@@ -179,13 +211,20 @@ export function RuangRawatShell({
             : rawPathname;
 
     const [searchQuery, setSearchQuery] = useState('');
+    const [compactSearchOpen, setCompactSearchOpen] = useState(false);
+    const [adminDropdownOpen, setAdminDropdownOpen] = useState(false);
+    const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [notificationsOpen, setNotificationsOpen] = useState(false);
     const [profileMenuOpen, setProfileMenuOpen] = useState(false);
     const [markingAllRead, setMarkingAllRead] = useState(false);
     const [liveNotice, setLiveNotice] = useState<LiveNotice | null>(null);
 
     const searchInputId = useId();
+    const compactSearchInputId = useId();
     const mobileSearchInputId = useId();
+
+    const adminDropdownRef = useRef<HTMLDivElement>(null);
+    const mobileMenuRef = useRef<HTMLDivElement>(null);
     const notificationsRef = useRef<HTMLDivElement>(null);
     const profileMenuRef = useRef<HTMLDivElement>(null);
     const lastRealtimeKeyRef = useRef<string | null>(null);
@@ -193,8 +232,26 @@ export function RuangRawatShell({
     const noticeTimerRef = useRef<number | null>(null);
 
     const role: UserRole = user?.role ?? 'pelapor';
-    const navItems = ROLE_NAV_ITEMS[role];
-    const activeNavHref = resolveActiveNavHref(navItems, currentPath);
+    const primaryNavItems = PRIMARY_NAV_ITEMS[role];
+    const allNavItems =
+        role === 'admin'
+            ? [...primaryNavItems, ...ADMIN_DROPDOWN_ITEMS]
+            : primaryNavItems;
+    const activeNavHref = resolveActiveNavHref(allNavItems, currentPath);
+    const activeAdminDropdownItem =
+        role === 'admin'
+            ? ADMIN_DROPDOWN_ITEMS.find((item) => item.href === activeNavHref)
+            : undefined;
+    const activeNavItem = allNavItems.find(
+        (item) => item.href === activeNavHref,
+    );
+
+    function closeAllMenus() {
+        setAdminDropdownOpen(false);
+        setMobileMenuOpen(false);
+        setNotificationsOpen(false);
+        setProfileMenuOpen(false);
+    }
 
     useEffect(() => {
         if (typeof document === 'undefined') {
@@ -208,13 +265,30 @@ export function RuangRawatShell({
     useEffect(() => {
         function handleKeyDown(event: KeyboardEvent) {
             if (event.key === 'Escape') {
+                setAdminDropdownOpen(false);
+                setMobileMenuOpen(false);
                 setNotificationsOpen(false);
                 setProfileMenuOpen(false);
+                setCompactSearchOpen(false);
             }
         }
 
         function handleClickOutside(event: MouseEvent) {
             const target = event.target as Node;
+
+            if (
+                adminDropdownRef.current &&
+                !adminDropdownRef.current.contains(target)
+            ) {
+                setAdminDropdownOpen(false);
+            }
+
+            if (
+                mobileMenuRef.current &&
+                !mobileMenuRef.current.contains(target)
+            ) {
+                setMobileMenuOpen(false);
+            }
 
             if (
                 notificationsRef.current &&
@@ -268,7 +342,7 @@ export function RuangRawatShell({
 
         function handleRealtimeEvent(
             payload: RealtimeEventPayload,
-            fallbackTitle = 'Pembaruan Real-Time',
+            fallbackTitle = 'Pembaruan Langsung',
         ) {
             const reportId =
                 typeof payload.report_id === 'number' ? payload.report_id : 0;
@@ -400,6 +474,7 @@ export function RuangRawatShell({
 
     function handleSearchSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        setMobileMenuOpen(false);
 
         if (onSearch) {
             onSearch(searchQuery);
@@ -415,7 +490,7 @@ export function RuangRawatShell({
     }
 
     function handleLogout() {
-        setProfileMenuOpen(false);
+        closeAllMenus();
         router.flushAll();
         router.post('/logout');
     }
@@ -435,33 +510,34 @@ export function RuangRawatShell({
                     Lewati ke konten utama
                 </a>
 
-                <div className="mx-auto w-full max-w-[1400px] px-4 pt-5 pb-10 sm:px-8">
+                <div className="mx-auto w-full max-w-[1400px] px-3 pt-4 pb-10 sm:px-6 sm:pt-5 lg:px-8">
                     <header
                         data-ui="top-nav"
-                        className="flex flex-wrap items-center justify-between gap-3 sm:gap-4"
+                        className="relative z-30 flex items-center justify-between gap-2 lg:grid lg:grid-cols-[auto_1fr_auto] lg:gap-4"
                     >
                         <Link
                             href="/dashboard"
-                            className="order-1 flex items-center gap-3 rounded-full focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:outline-none"
+                            className="flex min-h-[44px] shrink-0 items-center gap-2 rounded-full pr-1 focus-visible:ring-2 focus-visible:ring-white/85 focus-visible:outline-none sm:gap-3"
                         >
-                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white shadow-[0_2px_10px_rgba(12,35,42,0.16)]">
-                                <RuangRawatSymbol className="h-6 w-6" />
+                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white shadow-[0_2px_10px_rgba(12,35,42,0.16)] sm:h-10 sm:w-10">
+                                <RuangRawatSymbol className="h-5.5 w-5.5 sm:h-6 sm:w-6" />
                             </span>
                             <span className="flex flex-col">
-                                <span className="text-[19px] leading-none font-medium tracking-[-0.01em] text-white">
+                                <span className="text-[16px] leading-none font-medium tracking-[-0.01em] text-white sm:text-[19px]">
                                     RuangRawat
                                 </span>
-                                <span className="mt-1 text-[9px] leading-none font-medium tracking-[0.15em] text-white/80 uppercase">
+                                <span className="mt-1 hidden text-[9px] leading-none font-medium tracking-[0.15em] text-white/80 uppercase sm:block">
                                     Campus Facility Care
                                 </span>
                             </span>
                         </Link>
 
+                        {/* Desktop Aligned Capsule Navbar (Identical top-center slot across all roles) */}
                         <nav
                             aria-label="Navigasi utama"
-                            className="order-3 flex w-full items-center gap-1 overflow-x-auto rounded-full border border-white/[0.15] bg-white/[0.11] p-1.5 backdrop-blur-md sm:justify-center lg:order-2 lg:w-auto"
+                            className="hidden items-center gap-1 justify-self-center rounded-full border border-white/[0.16] bg-white/[0.12] p-1.5 backdrop-blur-md lg:flex"
                         >
-                            {navItems.map((item) => {
+                            {primaryNavItems.map((item) => {
                                 const active = item.href === activeNavHref;
 
                                 return (
@@ -472,10 +548,10 @@ export function RuangRawatShell({
                                             active ? 'page' : undefined
                                         }
                                         className={cn(
-                                            'inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full px-4 py-1.5 text-[12.5px] transition-colors focus-visible:ring-2 focus-visible:ring-white/85 focus-visible:outline-none',
+                                            'inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12.5px] whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-white/85 focus-visible:outline-none xl:px-4',
                                             active
                                                 ? 'bg-white font-medium text-[#1b3942] shadow-[0_2px_8px_rgba(10,32,38,0.12)]'
-                                                : 'font-normal text-white/90 hover:bg-white/[0.12] hover:text-white',
+                                                : 'font-normal text-white/90 hover:bg-white/[0.14] hover:text-white',
                                         )}
                                     >
                                         {active && item.isOverview ? (
@@ -488,13 +564,129 @@ export function RuangRawatShell({
                                     </Link>
                                 );
                             })}
+
+                            {role === 'admin' ? (
+                                <div
+                                    ref={adminDropdownRef}
+                                    className="relative"
+                                >
+                                    <button
+                                        type="button"
+                                        aria-haspopup="menu"
+                                        aria-expanded={adminDropdownOpen}
+                                        onClick={() => {
+                                            setNotificationsOpen(false);
+                                            setProfileMenuOpen(false);
+                                            setMobileMenuOpen(false);
+                                            setAdminDropdownOpen(
+                                                (prev) => !prev,
+                                            );
+                                        }}
+                                        className={cn(
+                                            'inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12.5px] whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-white/85 focus-visible:outline-none xl:px-4',
+                                            activeAdminDropdownItem
+                                                ? 'bg-white font-medium text-[#1b3942] shadow-[0_2px_8px_rgba(10,32,38,0.12)]'
+                                                : 'font-normal text-white/90 hover:bg-white/[0.14] hover:text-white',
+                                        )}
+                                    >
+                                        <span>
+                                            {activeAdminDropdownItem
+                                                ? `Kelola: ${activeAdminDropdownItem.shortLabel ?? activeAdminDropdownItem.label}`
+                                                : 'Kelola Data'}
+                                        </span>
+                                        <ChevronDown
+                                            aria-hidden="true"
+                                            className={cn(
+                                                'h-3.5 w-3.5 transition-transform',
+                                                adminDropdownOpen &&
+                                                    'rotate-180',
+                                            )}
+                                        />
+                                    </button>
+
+                                    {adminDropdownOpen ? (
+                                        <div
+                                            role="menu"
+                                            aria-label="Menu Kelola Data Kampus"
+                                            className="absolute top-full right-0 z-50 mt-2.5 w-60 rounded-[20px] border border-white/85 bg-white p-2 text-[#17252c] shadow-[0_18px_42px_rgba(12,35,42,0.22)]"
+                                        >
+                                            <p className="px-3 pt-1.5 pb-1 text-[10.5px] font-semibold tracking-wider text-[#566b72] uppercase">
+                                                Master Data &amp; Tim
+                                            </p>
+                                            <div className="space-y-0.5">
+                                                {ADMIN_DROPDOWN_ITEMS.map(
+                                                    (subItem) => {
+                                                        const isSubActive =
+                                                            subItem.href ===
+                                                            activeNavHref;
+                                                        const SubIcon =
+                                                            subItem.Icon;
+
+                                                        return (
+                                                            <Link
+                                                                key={
+                                                                    subItem.href
+                                                                }
+                                                                href={
+                                                                    subItem.href
+                                                                }
+                                                                role="menuitem"
+                                                                aria-current={
+                                                                    isSubActive
+                                                                        ? 'page'
+                                                                        : undefined
+                                                                }
+                                                                onClick={() =>
+                                                                    setAdminDropdownOpen(
+                                                                        false,
+                                                                    )
+                                                                }
+                                                                className={cn(
+                                                                    'flex min-h-[40px] items-center justify-between gap-2.5 rounded-[12px] px-3 py-2 text-[12.5px] transition-colors focus-visible:ring-2 focus-visible:ring-[#17878f] focus-visible:outline-none',
+                                                                    isSubActive
+                                                                        ? 'bg-[#eaf6f6] font-semibold text-[#176c74]'
+                                                                        : 'font-medium text-[#1a2c33] hover:bg-[#f3f7f8]',
+                                                                )}
+                                                            >
+                                                                <span className="flex items-center gap-2.5">
+                                                                    {SubIcon ? (
+                                                                        <SubIcon
+                                                                            aria-hidden={
+                                                                                true
+                                                                            }
+                                                                            className="h-4 w-4 shrink-0 text-[#176c74]"
+                                                                        />
+                                                                    ) : null}
+                                                                    <span>
+                                                                        {
+                                                                            subItem.label
+                                                                        }
+                                                                    </span>
+                                                                </span>
+                                                                {isSubActive ? (
+                                                                    <Check
+                                                                        aria-hidden="true"
+                                                                        className="h-3.5 w-3.5 shrink-0 text-[#176c74]"
+                                                                    />
+                                                                ) : null}
+                                                            </Link>
+                                                        );
+                                                    },
+                                                )}
+                                            </div>
+                                        </div>
+                                    ) : null}
+                                </div>
+                            ) : null}
                         </nav>
 
-                        <div className="order-2 flex items-center gap-2.5 lg:order-3">
+                        {/* Right Controls (Always pinned top-right, never wraps to left edge) */}
+                        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2 lg:justify-self-end">
+                            {/* Inline search on wide desktop (xl+) */}
                             <form
                                 role="search"
                                 onSubmit={handleSearchSubmit}
-                                className="hidden items-center gap-2 rounded-full border border-white/[0.15] bg-white/[0.11] px-3.5 py-2 backdrop-blur-md sm:flex sm:w-[235px]"
+                                className="hidden items-center gap-2 rounded-full border border-white/[0.16] bg-white/[0.12] px-3.5 py-2 backdrop-blur-md xl:flex xl:w-[215px]"
                             >
                                 <label
                                     htmlFor={searchInputId}
@@ -518,6 +710,225 @@ export function RuangRawatShell({
                                 />
                             </form>
 
+                            {/* Compact search toggle on medium desktop / tablet (sm..xl) */}
+                            <button
+                                type="button"
+                                aria-label="Buka kolom pencarian"
+                                aria-expanded={compactSearchOpen}
+                                onClick={() =>
+                                    setCompactSearchOpen((prev) => !prev)
+                                }
+                                className="hidden h-11 w-11 items-center justify-center rounded-full border border-white/[0.16] bg-white/[0.12] text-white/90 backdrop-blur-md transition-colors hover:bg-white/[0.2] focus-visible:ring-2 focus-visible:ring-white/85 focus-visible:outline-none sm:flex lg:h-10 lg:w-10 xl:hidden"
+                            >
+                                <Search
+                                    aria-hidden="true"
+                                    className="h-4 w-4"
+                                />
+                            </button>
+
+                            {/* Mobile & Tablet Capsule Menu Dropdown (< lg) */}
+                            <div ref={mobileMenuRef} className="lg:hidden">
+                                <button
+                                    type="button"
+                                    aria-label="Menu navigasi utama"
+                                    aria-haspopup="menu"
+                                    aria-expanded={mobileMenuOpen}
+                                    onClick={() => {
+                                        setNotificationsOpen(false);
+                                        setProfileMenuOpen(false);
+                                        setAdminDropdownOpen(false);
+                                        setMobileMenuOpen((prev) => !prev);
+                                    }}
+                                    className={cn(
+                                        'inline-flex h-11 items-center gap-1 rounded-full border px-2.5 text-[12px] font-medium backdrop-blur-md transition-colors focus-visible:ring-2 focus-visible:ring-white/85 focus-visible:outline-none sm:gap-1.5 sm:px-3.5 sm:text-[12.5px]',
+                                        mobileMenuOpen
+                                            ? 'border-white bg-white text-[#183842]'
+                                            : 'border-white/20 bg-white/[0.14] text-white hover:bg-white/[0.22]',
+                                    )}
+                                >
+                                    {mobileMenuOpen ? (
+                                        <X
+                                            aria-hidden="true"
+                                            className="h-4 w-4 shrink-0"
+                                        />
+                                    ) : (
+                                        <Menu
+                                            aria-hidden="true"
+                                            className="h-4 w-4 shrink-0"
+                                        />
+                                    )}
+                                    <span className="sm:hidden">Menu</span>
+                                    <span className="hidden max-w-[130px] truncate sm:inline">
+                                        {activeNavItem?.shortLabel ??
+                                            activeNavItem?.label ??
+                                            'Menu'}
+                                    </span>
+                                    <ChevronDown
+                                        aria-hidden="true"
+                                        className={cn(
+                                            'h-3.5 w-3.5 shrink-0 transition-transform',
+                                            mobileMenuOpen && 'rotate-180',
+                                        )}
+                                    />
+                                </button>
+
+                                {mobileMenuOpen ? (
+                                    <div
+                                        role="dialog"
+                                        aria-label="Navigasi halaman RuangRawat"
+                                        className="fixed inset-x-3 top-[68px] z-50 max-h-[calc(100dvh-5.5rem)] overflow-y-auto rounded-[22px] border border-white/85 bg-white p-3.5 text-[#17252c] shadow-[0_20px_48px_rgba(12,35,42,0.26)] sm:absolute sm:inset-x-auto sm:top-full sm:right-12 sm:mt-2.5 sm:w-[330px]"
+                                    >
+                                        <form
+                                            role="search"
+                                            onSubmit={handleSearchSubmit}
+                                            className="mb-2.5 flex items-center gap-2 rounded-full border border-[#d6e1e4] bg-[#f4f8f9] px-3.5 py-2 sm:hidden"
+                                        >
+                                            <label
+                                                htmlFor={mobileSearchInputId}
+                                                className="sr-only"
+                                            >
+                                                {headerSearchPlaceholder}
+                                            </label>
+                                            <Search
+                                                aria-hidden="true"
+                                                className="h-4 w-4 shrink-0 text-[#566b72]"
+                                            />
+                                            <input
+                                                id={mobileSearchInputId}
+                                                type="search"
+                                                value={searchQuery}
+                                                onChange={(event) =>
+                                                    handleSearchChange(
+                                                        event.target.value,
+                                                    )
+                                                }
+                                                placeholder={
+                                                    headerSearchPlaceholder
+                                                }
+                                                className="w-full bg-transparent text-[13px] text-[#17252c] placeholder:text-[#597078] focus:outline-none"
+                                            />
+                                        </form>
+
+                                        <p className="px-2.5 pt-1 pb-1.5 text-[10.5px] font-semibold tracking-wider text-[#566b72] uppercase">
+                                            Menu Utama
+                                        </p>
+                                        <div className="space-y-1">
+                                            {primaryNavItems.map((item) => {
+                                                const active =
+                                                    item.href === activeNavHref;
+
+                                                return (
+                                                    <Link
+                                                        key={item.href}
+                                                        href={item.href}
+                                                        aria-current={
+                                                            active
+                                                                ? 'page'
+                                                                : undefined
+                                                        }
+                                                        onClick={() =>
+                                                            setMobileMenuOpen(
+                                                                false,
+                                                            )
+                                                        }
+                                                        className={cn(
+                                                            'flex min-h-[44px] items-center justify-between gap-2 rounded-[14px] px-3.5 py-2.5 text-[13.5px] transition-colors focus-visible:ring-2 focus-visible:ring-[#17878f] focus-visible:outline-none',
+                                                            active
+                                                                ? 'bg-[#183842] font-medium text-white'
+                                                                : 'font-medium text-[#1a2c33] hover:bg-[#f2f7f8]',
+                                                        )}
+                                                    >
+                                                        <span>
+                                                            {item.label}
+                                                        </span>
+                                                        {active ? (
+                                                            <Check
+                                                                aria-hidden="true"
+                                                                className="h-4 w-4 shrink-0 text-[#5eead4]"
+                                                            />
+                                                        ) : null}
+                                                    </Link>
+                                                );
+                                            })}
+                                        </div>
+
+                                        {role === 'admin' ? (
+                                            <div className="mt-3 border-t border-[#edf2f4] pt-2.5">
+                                                <p className="px-2.5 pb-1.5 text-[10.5px] font-semibold tracking-wider text-[#566b72] uppercase">
+                                                    Kelola Data Kampus
+                                                </p>
+                                                <div className="space-y-1">
+                                                    {ADMIN_DROPDOWN_ITEMS.map(
+                                                        (subItem) => {
+                                                            const active =
+                                                                subItem.href ===
+                                                                activeNavHref;
+                                                            const SubIcon =
+                                                                subItem.Icon;
+
+                                                            return (
+                                                                <Link
+                                                                    key={
+                                                                        subItem.href
+                                                                    }
+                                                                    href={
+                                                                        subItem.href
+                                                                    }
+                                                                    aria-current={
+                                                                        active
+                                                                            ? 'page'
+                                                                            : undefined
+                                                                    }
+                                                                    onClick={() =>
+                                                                        setMobileMenuOpen(
+                                                                            false,
+                                                                        )
+                                                                    }
+                                                                    className={cn(
+                                                                        'flex min-h-[44px] items-center justify-between gap-2 rounded-[14px] px-3.5 py-2.5 text-[13.5px] transition-colors focus-visible:ring-2 focus-visible:ring-[#17878f] focus-visible:outline-none',
+                                                                        active
+                                                                            ? 'bg-[#183842] font-medium text-white'
+                                                                            : 'font-medium text-[#1a2c33] hover:bg-[#f2f7f8]',
+                                                                    )}
+                                                                >
+                                                                    <span className="flex items-center gap-2.5">
+                                                                        {SubIcon ? (
+                                                                            <SubIcon
+                                                                                aria-hidden={
+                                                                                    true
+                                                                                }
+                                                                                className={cn(
+                                                                                    'h-4 w-4 shrink-0',
+                                                                                    active
+                                                                                        ? 'text-[#5eead4]'
+                                                                                        : 'text-[#176c74]',
+                                                                                )}
+                                                                            />
+                                                                        ) : null}
+                                                                        <span>
+                                                                            {
+                                                                                subItem.label
+                                                                            }
+                                                                        </span>
+                                                                    </span>
+                                                                    {active ? (
+                                                                        <Check
+                                                                            aria-hidden="true"
+                                                                            className="h-4 w-4 shrink-0 text-[#5eead4]"
+                                                                        />
+                                                                    ) : null}
+                                                                </Link>
+                                                            );
+                                                        },
+                                                    )}
+                                                </div>
+                                            </div>
+                                        ) : null}
+                                    </div>
+                                ) : null}
+                            </div>
+
+                            {/* Notification Bell + Viewport-Safe Popup */}
                             <div ref={notificationsRef} className="relative">
                                 <button
                                     type="button"
@@ -530,9 +941,11 @@ export function RuangRawatShell({
                                     aria-haspopup="dialog"
                                     onClick={() => {
                                         setProfileMenuOpen(false);
+                                        setMobileMenuOpen(false);
+                                        setAdminDropdownOpen(false);
                                         setNotificationsOpen((prev) => !prev);
                                     }}
-                                    className="relative flex h-10 w-10 items-center justify-center rounded-full border border-white/[0.15] bg-white/[0.11] text-white/90 backdrop-blur-md transition-colors hover:bg-white/[0.18] focus-visible:ring-2 focus-visible:ring-white/85 focus-visible:outline-none"
+                                    className="relative flex h-11 w-11 items-center justify-center rounded-full border border-white/[0.16] bg-white/[0.12] text-white/90 backdrop-blur-md transition-colors hover:bg-white/[0.2] focus-visible:ring-2 focus-visible:ring-white/85 focus-visible:outline-none lg:h-10 lg:w-10"
                                 >
                                     <Bell
                                         aria-hidden="true"
@@ -541,7 +954,7 @@ export function RuangRawatShell({
                                     {unreadNotificationsCount > 0 ? (
                                         <span
                                             aria-hidden="true"
-                                            className="absolute top-2 right-2.5 h-2 w-2 rounded-full bg-[#f87171] ring-2 ring-[#22525e]"
+                                            className="absolute top-2.5 right-2.5 h-2 w-2 rounded-full bg-[#f87171] ring-2 ring-[#22525e] lg:top-2"
                                         />
                                     ) : null}
                                 </button>
@@ -550,7 +963,7 @@ export function RuangRawatShell({
                                     <div
                                         role="dialog"
                                         aria-label="Ringkasan notifikasi"
-                                        className="absolute right-0 z-40 mt-2 w-80 rounded-[20px] border border-white/85 bg-white p-4 text-[#17252c] shadow-[0_16px_40px_rgba(12,35,42,0.22)] sm:w-96"
+                                        className="fixed inset-x-3 top-[68px] z-50 rounded-[20px] border border-white/85 bg-white p-4 text-[#17252c] shadow-[0_20px_48px_rgba(12,35,42,0.24)] sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:mt-2.5 sm:w-[360px] sm:max-w-[calc(100vw-2rem)]"
                                     >
                                         <div className="flex items-center justify-between gap-2 border-b border-[#edf2f4] pb-2.5">
                                             <div className="flex items-center gap-2">
@@ -570,7 +983,7 @@ export function RuangRawatShell({
                                                     onClick={
                                                         handleMarkAllNotificationsRead
                                                     }
-                                                    className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium text-[#176c74] transition-colors hover:bg-[#eaf6f6] disabled:opacity-60"
+                                                    className="inline-flex min-h-[36px] items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium text-[#176c74] transition-colors hover:bg-[#eaf6f6] disabled:opacity-60"
                                                 >
                                                     <CheckCheck
                                                         aria-hidden="true"
@@ -588,7 +1001,7 @@ export function RuangRawatShell({
                                                 muncul otomatis di sini.
                                             </div>
                                         ) : (
-                                            <ul className="mt-2 max-h-80 space-y-1.5 overflow-y-auto pr-0.5">
+                                            <ul className="mt-2 max-h-72 space-y-1.5 overflow-y-auto pr-0.5 sm:max-h-80">
                                                 {notificationItems.map(
                                                     (item) => (
                                                         <li key={item.id}>
@@ -647,7 +1060,7 @@ export function RuangRawatShell({
                                                 onClick={() =>
                                                     setNotificationsOpen(false)
                                                 }
-                                                className="text-[12px] font-medium text-[#176c74] hover:underline"
+                                                className="inline-flex min-h-[36px] items-center text-[12px] font-medium text-[#176c74] hover:underline"
                                             >
                                                 Lihat Semua
                                             </Link>
@@ -656,7 +1069,7 @@ export function RuangRawatShell({
                                                 onClick={() =>
                                                     setNotificationsOpen(false)
                                                 }
-                                                className="rounded-full px-2.5 py-1 text-[11px] font-medium text-[#566b72] hover:bg-[#f1f5f6]"
+                                                className="inline-flex min-h-[36px] items-center rounded-full px-3 text-[11.5px] font-medium text-[#566b72] hover:bg-[#f1f5f6]"
                                             >
                                                 Tutup
                                             </button>
@@ -665,6 +1078,7 @@ export function RuangRawatShell({
                                 ) : null}
                             </div>
 
+                            {/* Profile Menu + Viewport-Safe Popup */}
                             <div ref={profileMenuRef} className="relative">
                                 <button
                                     type="button"
@@ -673,9 +1087,11 @@ export function RuangRawatShell({
                                     aria-haspopup="menu"
                                     onClick={() => {
                                         setNotificationsOpen(false);
+                                        setMobileMenuOpen(false);
+                                        setAdminDropdownOpen(false);
                                         setProfileMenuOpen((prev) => !prev);
                                     }}
-                                    className="flex h-10 items-center gap-2 rounded-full border border-white/25 bg-white/[0.12] pr-2.5 pl-1 text-white backdrop-blur-md transition-colors hover:bg-white/[0.2] focus-visible:ring-2 focus-visible:ring-white/85 focus-visible:outline-none"
+                                    className="flex h-11 w-11 items-center justify-center gap-1.5 rounded-full border border-white/25 bg-white/[0.12] p-0.5 text-white backdrop-blur-md transition-colors hover:bg-white/[0.2] focus-visible:ring-2 focus-visible:ring-white/85 focus-visible:outline-none sm:w-auto sm:justify-start sm:gap-2 sm:pr-2.5 sm:pl-1.5 lg:h-10 lg:pl-1"
                                 >
                                     <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/70 bg-[#dce6ea] text-[11.5px] font-semibold text-[#1b3942]">
                                         {user?.avatar_url ? (
@@ -690,12 +1106,12 @@ export function RuangRawatShell({
                                             getInitials(user?.name)
                                         )}
                                     </span>
-                                    <span className="hidden max-w-[110px] truncate text-[12px] font-medium text-white md:inline">
+                                    <span className="hidden max-w-[105px] truncate text-[12px] font-medium text-white md:inline">
                                         {user?.name ?? 'Pengguna'}
                                     </span>
                                     <ChevronDown
                                         aria-hidden="true"
-                                        className="h-3.5 w-3.5 text-white/80"
+                                        className="hidden h-3.5 w-3.5 text-white/80 sm:block"
                                     />
                                 </button>
 
@@ -703,7 +1119,7 @@ export function RuangRawatShell({
                                     <div
                                         role="menu"
                                         aria-label="Menu akun"
-                                        className="absolute right-0 z-40 mt-2 w-60 rounded-[18px] border border-white/85 bg-white p-2 text-[#17252c] shadow-[0_16px_40px_rgba(12,35,42,0.2)]"
+                                        className="fixed top-[68px] right-3 left-auto z-50 w-[min(16rem,calc(100vw-1.5rem))] rounded-[18px] border border-white/85 bg-white p-2 text-[#17252c] shadow-[0_20px_48px_rgba(12,35,42,0.22)] sm:absolute sm:top-full sm:right-0 sm:mt-2.5 sm:w-64"
                                     >
                                         <div className="border-b border-[#edf2f4] px-3 py-2.5">
                                             <p className="truncate text-[13px] font-medium text-[#17252c]">
@@ -727,7 +1143,7 @@ export function RuangRawatShell({
                                                 onClick={() =>
                                                     setProfileMenuOpen(false)
                                                 }
-                                                className="flex min-h-[38px] w-full items-center gap-2.5 rounded-[12px] px-3 py-2 text-[12.5px] font-medium text-[#1a2c33] transition-colors hover:bg-[#f3f6f7]"
+                                                className="flex min-h-[42px] w-full items-center gap-2.5 rounded-[12px] px-3 py-2 text-[12.5px] font-medium text-[#1a2c33] transition-colors hover:bg-[#f3f6f7]"
                                             >
                                                 <UserRound
                                                     aria-hidden="true"
@@ -740,7 +1156,7 @@ export function RuangRawatShell({
                                                 type="button"
                                                 role="menuitem"
                                                 onClick={handleLogout}
-                                                className="flex min-h-[38px] w-full items-center gap-2.5 rounded-[12px] px-3 py-2 text-left text-[12.5px] font-medium text-[#b91c1c] transition-colors hover:bg-[#fef2f2]"
+                                                className="flex min-h-[42px] w-full items-center gap-2.5 rounded-[12px] px-3 py-2 text-left text-[12.5px] font-medium text-[#b91c1c] transition-colors hover:bg-[#fef2f2]"
                                             >
                                                 <LogOut
                                                     aria-hidden="true"
@@ -753,36 +1169,48 @@ export function RuangRawatShell({
                                 ) : null}
                             </div>
                         </div>
+                    </header>
 
+                    {/* Expandable search strip on sm..xl when toggled */}
+                    {compactSearchOpen ? (
                         <form
                             role="search"
                             onSubmit={handleSearchSubmit}
-                            className="order-4 flex w-full items-center gap-2 rounded-full border border-white/[0.15] bg-white/[0.11] px-3.5 py-2 backdrop-blur-md sm:hidden"
+                            className="mt-3 hidden items-center gap-2 rounded-full border border-white/[0.18] bg-white/[0.14] px-4 py-2.5 backdrop-blur-md sm:flex xl:hidden"
                         >
                             <label
-                                htmlFor={mobileSearchInputId}
+                                htmlFor={compactSearchInputId}
                                 className="sr-only"
                             >
                                 {headerSearchPlaceholder}
                             </label>
                             <Search
                                 aria-hidden="true"
-                                className="h-3.5 w-3.5 shrink-0 text-white/80"
+                                className="h-4 w-4 shrink-0 text-white/85"
                             />
                             <input
-                                id={mobileSearchInputId}
+                                id={compactSearchInputId}
                                 type="search"
+                                autoFocus
                                 value={searchQuery}
                                 onChange={(event) =>
                                     handleSearchChange(event.target.value)
                                 }
                                 placeholder={headerSearchPlaceholder}
-                                className="w-full bg-transparent text-[12.5px] font-normal text-white placeholder:text-white/75 focus:outline-none"
+                                className="w-full bg-transparent text-[13px] font-normal text-white placeholder:text-white/75 focus:outline-none"
                             />
+                            <button
+                                type="button"
+                                onClick={() => setCompactSearchOpen(false)}
+                                aria-label="Tutup kolom pencarian"
+                                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white/80 hover:bg-white/15 hover:text-white"
+                            >
+                                <X aria-hidden="true" className="h-3.5 w-3.5" />
+                            </button>
                         </form>
-                    </header>
+                    ) : null}
 
-                    <main id="main-content" className="mt-6">
+                    <main id="main-content" className="mt-5 sm:mt-6">
                         {liveNotice ? (
                             <div
                                 role="status"
@@ -813,7 +1241,7 @@ export function RuangRawatShell({
                                     type="button"
                                     onClick={() => setLiveNotice(null)}
                                     aria-label="Tutup pemberitahuan langsung"
-                                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[#566b72] transition-colors hover:bg-[#edf2f4]"
+                                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#566b72] transition-colors hover:bg-[#edf2f4]"
                                 >
                                     <X
                                         aria-hidden="true"

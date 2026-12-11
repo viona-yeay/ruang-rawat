@@ -341,6 +341,8 @@ class ReportController extends Controller
             'watchers:id,report_id,user_id',
         ]);
 
+        $status = $report->status ?? ReportStatus::Menunggu;
+        $isPelapor = $user->hasRole(UserRole::Pelapor);
         $isMaskedWatcher = $this->isMaskedWatcher($report, $user);
 
         $formattedPhotos = $report->photos
@@ -367,13 +369,26 @@ class ReportController extends Controller
 
         $groupedPhotos = [
             'before' => $formattedPhotos->where('type', PhotoType::Before->value)->values()->all(),
-            'inspection' => $formattedPhotos->where('type', PhotoType::Inspection->value)->values()->all(),
-            'after' => $formattedPhotos->where('type', PhotoType::After->value)->values()->all(),
+            'inspection' => $isPelapor
+                ? []
+                : $formattedPhotos->where('type', PhotoType::Inspection->value)->values()->all(),
+            'after' => ($isPelapor && $status !== ReportStatus::Selesai)
+                ? []
+                : $formattedPhotos->where('type', PhotoType::After->value)->values()->all(),
+        ];
+
+        $pelaporHiddenActions = [
+            ReportLogAction::CompletionSubmitted,
+            ReportLogAction::RevisionRequested,
+            ReportLogAction::InvalidFlagged,
+            ReportLogAction::InvalidFlagDismissed,
         ];
 
         $logs = $report->logs
-            ->map(function (ReportLog $log) use ($report, $isMaskedWatcher, $tz): array {
+            ->reject(fn (ReportLog $log): bool => $isPelapor && in_array($log->action, $pelaporHiddenActions, true))
+            ->map(function (ReportLog $log) use ($report, $isMaskedWatcher, $isPelapor, $tz): array {
                 $isReporterActor = $log->actor_id !== null && $log->actor_id === $report->reporter_id;
+                $isTechnicianActor = $log->actor?->role === UserRole::Teknisi;
                 $actorName = $isMaskedWatcher && $isReporterActor
                     ? 'Pelapor Terdaftar'
                     : ($log->actor->name ?? 'Sistem RuangRawat');
@@ -381,17 +396,23 @@ class ReportController extends Controller
                     ? 'Pelapor'
                     : ($log->actor?->role?->label() ?? 'Sistem');
 
+                $fromStatus = $log->from_status;
+
+                if ($isPelapor && $log->action === ReportLogAction::Completed && $fromStatus === ReportStatus::MenungguKonfirmasi) {
+                    $fromStatus = ReportStatus::DalamPerbaikan;
+                }
+
                 return [
                     'id' => $log->id,
                     'action' => $log->action->value,
                     'action_label' => $log->action->label(),
-                    'from_status' => $log->from_status?->value,
-                    'from_status_label' => $log->from_status?->label(),
+                    'from_status' => $fromStatus?->value,
+                    'from_status_label' => $fromStatus?->label(),
                     'to_status' => $log->to_status?->value,
                     'to_status_label' => $log->to_status?->label(),
                     'actor_name' => $actorName,
                     'actor_role_label' => $actorRoleLabel,
-                    'note' => $log->note,
+                    'note' => ($isPelapor && $isTechnicianActor) ? null : $log->note,
                     'created_at' => $log->created_at->toIso8601String(),
                     'created_at_label' => $this->formatTranslatedDate($log->created_at, $tz),
                     'created_at_human' => $this->formatHumanDiff($log->created_at, $tz),
@@ -400,7 +421,6 @@ class ReportController extends Controller
             ->values()
             ->all();
 
-        $status = $report->status ?? ReportStatus::Menunggu;
         $priority = $report->priority;
         $facility = $report->facility;
         $room = $facility?->room;
@@ -481,18 +501,18 @@ class ReportController extends Controller
                 'is_terminal' => $status->isTerminal(),
                 'description' => $report->description,
                 'rejection_reason' => $report->rejection_reason,
-                'resolution_note' => $report->resolution_note,
-                'invalid_flagged_at' => $report->invalid_flagged_at?->toIso8601String(),
-                'invalid_flagged_at_label' => $this->formatTranslatedDate($report->invalid_flagged_at, $tz),
-                'invalid_flag_note' => $report->invalid_flag_note,
-                'is_invalid_flagged' => $report->invalid_flagged_at !== null,
+                'resolution_note' => $isPelapor ? null : $report->resolution_note,
+                'invalid_flagged_at' => $isPelapor ? null : $report->invalid_flagged_at?->toIso8601String(),
+                'invalid_flagged_at_label' => $isPelapor ? null : $this->formatTranslatedDate($report->invalid_flagged_at, $tz),
+                'invalid_flag_note' => $isPelapor ? null : $report->invalid_flag_note,
+                'is_invalid_flagged' => $isPelapor ? false : $report->invalid_flagged_at !== null,
                 'sla_due_at' => $report->sla_due_at?->toIso8601String(),
                 'sla_due_label' => $this->formatTranslatedDate($report->sla_due_at, $tz),
                 'is_overdue' => $report->isOverdue(),
                 'assigned_at' => $report->assigned_at?->toIso8601String(),
                 'assigned_at_label' => $this->formatTranslatedDate($report->assigned_at, $tz),
                 'started_at_label' => $this->formatTranslatedDate($report->started_at, $tz),
-                'submitted_at_label' => $this->formatTranslatedDate($report->submitted_at, $tz),
+                'submitted_at_label' => $isPelapor ? null : $this->formatTranslatedDate($report->submitted_at, $tz),
                 'resolved_at_label' => $this->formatTranslatedDate($report->resolved_at, $tz),
                 'rejected_at_label' => $this->formatTranslatedDate($report->rejected_at, $tz),
                 'cancelled_at' => $report->cancelled_at?->toIso8601String(),
@@ -547,7 +567,7 @@ class ReportController extends Controller
             ],
             'photos' => $groupedPhotos,
             'logs' => $logs,
-            'latestRevisionNote' => $latestRevisionNote,
+            'latestRevisionNote' => $isPelapor ? null : $latestRevisionNote,
             'adminTriage' => $adminTriage,
             'permissions' => [
                 'canCancel' => $canCancel,
@@ -728,7 +748,17 @@ class ReportController extends Controller
                 'assignedTechnician:id,name,specialty',
                 'reporter:id,name',
             ])
-            ->withCount(['photos'])
+            ->withCount([
+                'photos' => function (Builder $photoQuery): void {
+                    $photoQuery->where(function (Builder $visibleQuery): void {
+                        $visibleQuery->where('type', PhotoType::Before->value)
+                            ->orWhere(function (Builder $afterQuery): void {
+                                $afterQuery->where('type', PhotoType::After->value)
+                                    ->whereRaw('reports.status = ?', [ReportStatus::Selesai->value]);
+                            });
+                    });
+                },
+            ])
             ->withExists([
                 'watchers as is_watching' => fn (Builder $watchQuery): Builder => $watchQuery->where('user_id', $user->id),
             ]);
@@ -993,8 +1023,8 @@ class ReportController extends Controller
             'sla_due_at' => $report->sla_due_at?->toIso8601String(),
             'sla_due_label' => $this->formatTranslatedDate($report->sla_due_at, $tz),
             'is_overdue' => $report->isOverdue(),
-            'is_invalid_flagged' => $report->invalid_flagged_at !== null,
-            'invalid_flag_note' => $report->invalid_flag_note,
+            'is_invalid_flagged' => $user->hasRole(UserRole::Pelapor) ? false : $report->invalid_flagged_at !== null,
+            'invalid_flag_note' => $user->hasRole(UserRole::Pelapor) ? null : $report->invalid_flag_note,
             'photos_count' => (int) ($report->getAttribute('photos_count') ?? 0),
             'created_at' => $report->created_at?->toIso8601String(),
             'created_at_label' => $this->formatTranslatedDate($report->created_at, $tz),

@@ -997,7 +997,7 @@ export default function ReportShowPage({
                 </div>
             ) : null}
 
-            {report.resolution_note ? (
+            {role !== 'pelapor' && report.resolution_note ? (
                 <div
                     role="status"
                     className="mt-4 flex items-start gap-2.5 rounded-[16px] border border-[#bbf7d0] bg-[#f0fdf4] p-4 text-[13px] text-[#166534]"
@@ -1013,6 +1013,66 @@ export default function ReportShowPage({
                         </p>
                     </div>
                 </div>
+            ) : null}
+
+            {role === 'pelapor' &&
+            report.status === 'selesai' &&
+            photos.after.length > 0 ? (
+                <section className="mt-4">
+                    <BentoCard
+                        title="Bukti Foto Telah Diperbaiki"
+                        subtitle="Perbaikan telah diverifikasi dan disetujui oleh Admin Sarpras"
+                        icon={
+                            <CheckCircle2
+                                aria-hidden="true"
+                                className="h-4 w-4"
+                            />
+                        }
+                        headerRight={
+                            <span className="rounded-full bg-[#e4f6ee] px-2.5 py-0.5 text-[11px] font-medium text-[#1b8a5a] tabular-nums">
+                                {photos.after.length} foto bukti
+                            </span>
+                        }
+                    >
+                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                            {photos.after.map((photo, index) => (
+                                <button
+                                    key={photo.id}
+                                    type="button"
+                                    onClick={() =>
+                                        openPhotoInLightbox(photo.id)
+                                    }
+                                    aria-label={`Perbesar bukti perbaikan ${index + 1}`}
+                                    className="group flex flex-col overflow-hidden rounded-[14px] border border-[#bfe0e4] bg-[#f4f9fa] text-left transition-colors hover:border-[#17878f] hover:bg-white focus-visible:ring-2 focus-visible:ring-[#17878f] focus-visible:outline-none"
+                                >
+                                    <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#e7eff1]">
+                                        <img
+                                            src={photo.url}
+                                            alt={
+                                                photo.original_name ||
+                                                `Bukti perbaikan ${index + 1}`
+                                            }
+                                            width={400}
+                                            height={300}
+                                            className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
+                                        />
+                                    </div>
+                                    <div className="w-full px-2.5 py-2">
+                                        <p className="truncate text-[11.5px] font-medium text-[#17252c]">
+                                            {photo.original_name ??
+                                                `Bukti Perbaikan ${index + 1}`}
+                                        </p>
+                                        {photo.created_at_label ? (
+                                            <p className="mt-0.5 truncate text-[10.5px] text-[#566b72]">
+                                                {photo.created_at_label}
+                                            </p>
+                                        ) : null}
+                                    </div>
+                                </button>
+                            ))}
+                        </div>
+                    </BentoCard>
+                </section>
             ) : null}
 
             {permissions.canRate ? (
@@ -1449,19 +1509,24 @@ export default function ReportShowPage({
                                 onOpenPhoto={openPhotoInLightbox}
                             />
 
-                            <PhotoGroupSection
-                                title="Foto Inspeksi"
-                                emptyLabel="Belum ada foto inspeksi lapangan dari teknisi."
-                                items={photos.inspection}
-                                onOpenPhoto={openPhotoInLightbox}
-                            />
+                            {role !== 'pelapor' ? (
+                                <PhotoGroupSection
+                                    title="Foto Inspeksi"
+                                    emptyLabel="Belum ada foto inspeksi lapangan dari teknisi."
+                                    items={photos.inspection}
+                                    onOpenPhoto={openPhotoInLightbox}
+                                />
+                            ) : null}
 
-                            <PhotoGroupSection
-                                title="Foto Bukti Selesai"
-                                emptyLabel="Belum ada foto bukti penyelesaian perbaikan."
-                                items={photos.after}
-                                onOpenPhoto={openPhotoInLightbox}
-                            />
+                            {role !== 'pelapor' ||
+                            report.status === 'selesai' ? (
+                                <PhotoGroupSection
+                                    title="Foto Bukti Selesai"
+                                    emptyLabel="Belum ada foto bukti penyelesaian perbaikan."
+                                    items={photos.after}
+                                    onOpenPhoto={openPhotoInLightbox}
+                                />
+                            ) : null}
                         </div>
                     </BentoCard>
 
